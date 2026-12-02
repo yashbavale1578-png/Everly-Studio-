@@ -51,7 +51,7 @@ function getThumb(doc) {
 }
 
 function renderHeader(state) {
-  const logoSrc = state.theme === "dark" ? "/assets/aistudio/image_4db357e5.png" : "/assets/aistudio/image_fdefe98a.png";
+  const logoSrc = state.theme === "dark" ? "/assets/logo-dark.png" : "/assets/logo-light.png";
   const isAuthed = Boolean(state.userProfile);
 
   const navLinks = PRIMARY_NAV_PAGES
@@ -356,7 +356,7 @@ function renderJurisdictionsPage(state) {
 }
 
 function renderLoginPage(state) {
-  const logoSrc = state.theme === "dark" ? "/assets/aistudio/image_4db357e5.png" : "/assets/aistudio/image_fdefe98a.png";
+  const logoSrc = state.theme === "dark" ? "/assets/logo-dark.png" : "/assets/logo-light.png";
   const skus = [
     { name: "Aarav Masala Chips", meta: "India · FSSAI & LMPC · 140×190 mm", img: "/assets/masala-chips.svg" },
     { name: "SunValley Oat Milk", meta: "US · FDA 21 CFR 101 · 120×185 mm", img: "/assets/oat-milk.svg" },
@@ -1051,13 +1051,14 @@ function renderCookieBannerAndModal(state) {
   return html;
 }
 
-function renderFooter() {
+function renderFooter(state) {
+  const logoSrc = state.theme === "dark" ? "/assets/logo-dark.png" : "/assets/logo-light.png";
   return `
     <footer class="site-footer">
       <div class="footer-inner">
         <div class="grid-4" style="gap:24px;">
-          <div style="display:flex;flex-direction:column;gap:8px;">
-            <div style="font-weight:800;font-size:1rem;">Everly Studio</div>
+          <div style="display:flex;flex-direction:column;gap:10px;align-items:flex-start;">
+            <img src="${logoSrc}" alt="Everly Studio" style="height:28px;width:auto;object-fit:contain;display:block;" />
             <p class="muted-text" style="margin:0;font-size:0.8rem;">
               Physical Millimeter Packaging &amp; 10-Jurisdiction Regulatory Compliance Workspace.
             </p>
@@ -1129,7 +1130,7 @@ export function renderLauncher(root) {
   root.innerHTML = `
     ${renderHeader(state)}
     <main id="main-content" class="page-container">${pageHtml}</main>
-    ${renderFooter()}
+    ${renderFooter(state)}
     ${renderCookieBannerAndModal(state)}
   `;
 

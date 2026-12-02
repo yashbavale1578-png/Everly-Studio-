@@ -151,9 +151,10 @@ button:disabled {
 }
 
 .brand-btn img {
-  height: 36px;
+  height: 30px;
   width: auto;
   object-fit: contain;
+  display: block;
 }
 
 .primary-nav {
