@@ -1,0 +1,2756 @@
+{
+  "dataset_metadata": {
+    "dataset_name": "Everly Studio Global Packaging & Labeling Regulatory Dataset",
+    "version": "2026.12.1",
+    "last_verified_date": "2026-12-01",
+    "target_platform": "Everly Studio (2D/Canvas Packaging Design & Automated Compliance Engine)",
+    "intended_ai_consumers": [
+      "GPT-6.2",
+      "Gemini",
+      "Claude",
+      "Everly Studio Deterministic Rule Engine",
+      "RAG / Fine-Tuning Pipelines"
+    ],
+    "jurisdiction_count": 10,
+    "scope": "Prepackaged food and beverage packaging, labeling, nutrition panels, allergens, front-of-pack (FOP) symbols, net quantity typography, claims, and packaging waste/origin marks."
+  },
+  "ai_compliance_evaluation_protocol": {
+    "description": "Step-by-step protocol any LLM or rule engine must execute when validating a packaging canvas design for one or more target jurisdictions.",
+    "steps": [
+      "1. Identify target_jurisdictions (e.g., ['IN_FSSAI_LMPC', 'US_FDA']) and product_category (general_food, beverage, alcohol, infant_formula, small_pack, ppds).",
+      "2. Check language_requirements: verify all mandatory elements appear in the required official language(s) (e.g., bilingual EN+FR for Canada; Simplified Chinese for China; German for Germany; Portuguese for Brazil).",
+      "3. Check mandatory_elements & panel_placement: confirm every required element is present on the correct panel (PDP vs. Information Panel / Same Field of Vision).",
+      "4. Check font_size_and_legibility_rules: convert canvas point/pixel sizes to physical mm (1 pt = 0.3528 mm) and verify x-height or character height against PDP area or net quantity tier thresholds.",
+      "5. Check allergen_rules: match every ingredient against the jurisdiction's exact mandatory allergen list and enforce exact formatting (bolding, 'Contains:' statement, PEAL terms, Japanese parentheses, Brazilian uppercase 'ALÉRGICOS: CONTÉM...', etc.).",
+      "6. Check nutrition_panel_rules & front_of_pack_and_symbols: verify required nutrients, units, and whether FOP symbols (Canada 'High in', Brazil 'ALTO EM', Singapore Nutri-Grade C/D, UK 'Not for EU', India Veg/Non-Veg) are triggered.",
+      "7. Check claims_and_prohibited_claims: flag any banned claims (e.g., China '零添加'/zero-additive, India '100% fruit juice' on reconstituted juice, unapproved health claims, disease claims).",
+      "8. Output structured JSON verdict: status (PASS | FAIL | WARNING), violated_rule_ids, exact_legal_citations, source_urls, and remediation_steps."
+    ],
+    "recommended_output_schema": {
+      "jurisdiction_id": "string",
+      "overall_status": "PASS | FAIL | NEEDS_REVIEW",
+      "checks": [
+        {
+          "rule_id": "string",
+          "severity": "CRITICAL | MAJOR | ADVISORY",
+          "status": "PASS | FAIL | NOT_APPLICABLE",
+          "observed_value": "string",
+          "required_value": "string",
+          "legal_citation": "string",
+          "source_url": "string",
+          "remediation": "string"
+        }
+      ]
+    }
+  },
+  "jurisdictions": [
+    {
+      "jurisdiction_id": "IN_FSSAI_LMPC",
+      "country_region": "India",
+      "regulatory_authorities": [
+        {
+          "name": "Food Safety and Standards Authority of India (FSSAI)",
+          "url": "https://fssai.gov.in/cms/food-safety-and-standards-regulations.php"
+        },
+        {
+          "name": "Department of Consumer Affairs - Legal Metrology Division (LMPC)",
+          "url": "https://consumeraffairs.gov.in/pages/legal-metrology-act"
+        }
+      ],
+      "governing_statutes": [
+        {
+          "title": "Food Safety and Standards (Labelling and Display) Regulations, 2020 (Compendium V-VIII, 09.09.2025)",
+          "url": "https://fssai.gov.in/docs/food-law/regulations/Comp_Labelling%20Display_Version%20VIII_09_09_2025.pdf"
+        },
+        {
+          "title": "Food Safety and Standards (Packaging) Regulations, 2018 (Compendium V-V, 02.04.2025)",
+          "url": "https://www.fssai.gov.in/upload/uploadfiles/files/Compendium_Packaging_V_%2002-04-2025.pdf"
+        },
+        {
+          "title": "Food Safety and Standards (Advertising and Claims) Regulations, 2018",
+          "url": "https://fssai.gov.in/docs/food-law/regulations/Compendium_Advertising_Claims_Regulations_14_12_2022.pdf"
+        },
+        {
+          "title": "Legal Metrology (Packaged Commodities) Rules, 2011 (as amended 2026)",
+          "url": "https://thc.nic.in/Central%20Governmental%20Rules/Legal%20Metrology%20(Packaged%20Commodities)%20Rules,2011.pdf"
+        }
+      ],
+      "language_requirements": {
+        "mandatory_languages": [
+          "English",
+          "Hindi (Devanagari script)"
+        ],
+        "rule": "All mandatory declarations must be in English OR Hindi in Devanagari script; additional languages may be used if non-contradictory.",
+        "citation": "FSS (L&D) Reg 6(5)",
+        "source_url": "https://fssai.gov.in/docs/food-law/regulations/Comp_Labelling%20Display_Version%20VIII_09_09_2025.pdf"
+      },
+      "mandatory_elements": [
+        {
+          "element": "Name of Food",
+          "panel": "PDP",
+          "rule": "True nature of food",
+          "citation": "Reg 5(1)"
+        },
+        {
+          "element": "Veg / Non-Veg Symbol",
+          "panel": "PDP",
+          "rule": "Green filled circle in green square (Veg) or brown filled triangle in brown square (Non-Veg, incl. animal-origin additives/processing aids)",
+          "citation": "Reg 5(4)"
+        },
+        {
+          "element": "Net Quantity",
+          "panel": "PDP",
+          "rule": "Metric weight/volume with clear space >=1x numeral height above/below and >=2x left/right",
+          "citation": "Reg 5(8); LMPC Rule 6(1)(e), Rule 8(1)"
+        },
+        {
+          "element": "Maximum Retail Price (MRP)",
+          "panel": "PDP / Info Panel",
+          "rule": "Declared as 'Maximum or Max. retail price Rs ..... / ₹ ...... inclusive of all taxes' or 'MRP Rs ...'",
+          "citation": "LMPC Rule 6(1)(e)"
+        },
+        {
+          "element": "List of Ingredients",
+          "panel": "Info Panel",
+          "rule": "Descending order by weight or volume at time of manufacture",
+          "citation": "Reg 5(2)"
+        },
+        {
+          "element": "Nutritional Information",
+          "panel": "Info Panel",
+          "rule": "Per 100 g/ml or single-consumption pack + per-serve % RDA (2000 kcal, 67g total fat, 22g sat fat, 2g trans fat, 50g added sugar, 2000mg sodium)",
+          "citation": "Reg 5(3)(b)"
+        },
+        {
+          "element": "FSSAI Logo & 14-Digit License No.",
+          "panel": "PDP / Info Panel",
+          "rule": "Contrast color logo + 'Lic. No. XXXXXXXXXXXXXX' for brand owner (+ manufacturer/importer if different)",
+          "citation": "Reg 5(7)"
+        },
+        {
+          "element": "Date Marking (Mfg & Expiry/Use By)",
+          "panel": "Grouped together at one place",
+          "rule": "Date of manufacture/packaging and Expiry/Use-by (or Best Before) grouped together",
+          "citation": "Reg 5(10); LMPC Rule 6"
+        },
+        {
+          "element": "Lot / Batch / Code Number",
+          "panel": "Any visible panel",
+          "rule": "Mandatory traceability identifier",
+          "citation": "Reg 5(9)"
+        },
+        {
+          "element": "Manufacturer / Brand Owner & Consumer Care",
+          "panel": "Info Panel",
+          "rule": "Complete address + consumer care name, address, phone, and email",
+          "citation": "Reg 5(6); LMPC Rule 6(2)"
+        },
+        {
+          "element": "Country of Origin",
+          "panel": "Info Panel",
+          "rule": "Mandatory on imported foods (6-digit HS Code change rule applies)",
+          "citation": "Reg 5(12)"
+        }
+      ],
+      "allergen_rules": {
+        "count": 8,
+        "exact_allergen_list": [
+          "Cereals containing gluten (wheat, rye, barley, oats, spelt, hybridized strains)",
+          "Crustacean",
+          "Milk",
+          "Egg",
+          "Fish",
+          "Nut (Peanuts and tree nuts: almonds, walnuts, pistachio, cashew nuts, etc.)",
+          "Soy",
+          "Sulphite (>= 10 mg/kg)"
+        ],
+        "formatting_rules": "Must be declared separately as 'Contains ............................' (and 'May Contains ...' for cross-contamination).",
+        "citation": "FSS (L&D) Reg 5(14)",
+        "source_url": "https://fssai.gov.in/docs/food-law/regulations/Comp_Labelling%20Display_Version%20VIII_09_09_2025.pdf"
+      },
+      "nutrition_panel_rules": {
+        "required_nutrients": [
+          "Energy (kcal)",
+          "Protein (g)",
+          "Carbohydrate (g)",
+          "Total Sugars (g)",
+          "Added Sugars (g)",
+          "Total Fat (g)",
+          "Saturated Fat (g)",
+          "Trans Fat (g)",
+          "Sodium (mg)"
+        ],
+        "basis": "Per 100 g / 100 ml (or per single-consumption pack) AND per-serve % contribution to RDA",
+        "exemptions": "Single-ingredient unprocessed foods (Reg 5(3)(c))",
+        "source_url": "https://fssai.gov.in/docs/food-law/regulations/5fd87c6a0f6adGazette_Notification_Labelling_Display_14_12_2020.pdf"
+      },
+      "font_size_and_legibility_rules": [
+        {
+          "pdp_area_cm2": "<= 50",
+          "fssai_min_mm_normal": 1.0,
+          "fssai_min_mm_blown": 2.0,
+          "lmpc_weight_min_mm_normal": 1.0,
+          "lmpc_weight_min_mm_blown": 1.5,
+          "veg_circle_mm": 3.0,
+          "nonveg_triangle_mm": 2.5,
+          "symbol_box_mm": 6.0
+        },
+        {
+          "pdp_area_cm2": "> 50 to 100",
+          "fssai_min_mm_normal": 1.0,
+          "fssai_min_mm_blown": 2.0,
+          "lmpc_weight_min_mm_normal": 1.5,
+          "lmpc_weight_min_mm_blown": 3.0,
+          "veg_circle_mm": 3.0,
+          "nonveg_triangle_mm": 2.5,
+          "symbol_box_mm": 6.0
+        },
+        {
+          "pdp_area_cm2": "> 100 to 200",
+          "fssai_min_mm_normal": 1.0,
+          "fssai_min_mm_blown": 2.0,
+          "lmpc_weight_min_mm_normal": 2.5,
+          "lmpc_weight_min_mm_blown": 4.0,
+          "veg_circle_mm": 4.0,
+          "nonveg_triangle_mm": 3.5,
+          "symbol_box_mm": 8.0
+        },
+        {
+          "pdp_area_cm2": "> 200 to 500",
+          "fssai_min_mm_normal": 2.0,
+          "fssai_min_mm_blown": 4.0,
+          "lmpc_weight_min_mm_normal": 2.5,
+          "lmpc_weight_min_mm_blown": 4.0,
+          "veg_circle_mm": 4.0,
+          "nonveg_triangle_mm": 3.5,
+          "symbol_box_mm": 8.0
+        },
+        {
+          "pdp_area_cm2": "> 500 to 2500",
+          "fssai_min_mm_normal": 3.0,
+          "fssai_min_mm_blown": 5.0,
+          "lmpc_weight_min_mm_normal": 4.0,
+          "lmpc_weight_min_mm_blown": 6.0,
+          "veg_circle_mm": 6.0,
+          "nonveg_triangle_mm": 5.0,
+          "symbol_box_mm": 12.0
+        },
+        {
+          "pdp_area_cm2": "> 2500",
+          "fssai_min_mm_normal": 6.0,
+          "fssai_min_mm_blown": 6.0,
+          "lmpc_weight_min_mm_normal": 6.0,
+          "lmpc_weight_min_mm_blown": 6.0,
+          "veg_circle_mm": 8.0,
+          "nonveg_triangle_mm": 7.0,
+          "symbol_box_mm": 16.0
+        }
+      ],
+      "front_of_pack_and_symbols": {
+        "mandatory_fop": [
+          "Veg/Non-Veg Symbol (Reg 5(4))",
+          "Multi-Source Edible Oil bold caps + % (if applicable)"
+        ],
+        "hfss_warning_status": "Not yet mandatory as of Dec 2026; Supreme Court directed FSSAI on 26 Nov 2026 to finalize red hexagon rules for fat, sugar, and salt (~4 months + 365-day transition).",
+        "source_url": "https://www.legitquest.com/act/food-safety-and-standards-labelling-and-display-regulations-2020/C710"
+      },
+      "claims_and_prohibited_claims": {
+        "permitted": "Nutrient comparative claims (>=25% relative difference + Schedule I min), 'natural/naturally' only if inherent, Organic only with NPOP/PGS-India + Jaivik Bharat.",
+        "prohibited": [
+          "'100% fruit juice' on reconstituted juices (banned 2024)",
+          "A1/A2 milk differentiation claims (banned 2024)",
+          "Non-standard ORS claims",
+          "Disease/therapeutic claims",
+          "Misleading brand names without >=3mm disclaimer"
+        ],
+        "source_url": "https://fssai.gov.in/docs/food-law/regulations/Compendium_Advertising_Claims_Regulations_14_12_2022.pdf"
+      },
+      "regulatory_updates_2024_2028": [
+        {
+          "effective_date": "2024-09-01",
+          "summary": "Reconstituted fruit juices banned from claiming '100% fruit juices'; must declare 'reconstituted'.",
+          "source_url": "https://fssai.gov.in/upload/advisories/2024/06/665eb7e80327aAdvisory%20100_percent%20Fruit%20juices.pdf"
+        },
+        {
+          "effective_date": "2025-02-21",
+          "summary": "A1/A2 milk differentiation claims prohibited on labels.",
+          "source_url": "https://www.acplgroupindia.in/delhi/latest-update/fssai-s-order-on-a1-a2-milk-claims-a-comprehensive-overview/296"
+        },
+        {
+          "effective_date": "2026-02-01",
+          "summary": "LMPC: All pan masala packs regardless of size must show MRP & full mandatory declarations.",
+          "source_url": "https://www.pib.gov.in/PressNoteDetails.aspx?id=156671&NoteId=156671&ModuleId=3&reg=3&lang=1"
+        },
+        {
+          "effective_date": "2026-07-01",
+          "summary": "FSS (L&D) First Amendment 2025: Updated Coffee-Chicory Mixture declarations.",
+          "source_url": "https://fssai.gov.in/whats-new"
+        }
+      ],
+      "machine_checkable_validation_rules": [
+        {
+          "rule_id": "IN_01",
+          "jurisdiction_id": "IN_FSSAI_LMPC",
+          "jurisdiction_name": "India",
+          "category": "Language",
+          "severity": "CRITICAL",
+          "rule_title": "Mandatory English or Hindi (Devanagari)",
+          "check_condition": "Check all mandatory text blocks",
+          "pass_criteria": "All mandatory text is in English or Hindi (Devanagari) without contradiction",
+          "fail_reason": "Missing English or Hindi (Devanagari) mandatory text",
+          "legal_citation": "FSS (L&D) Reg 6(5)",
+          "effective_date": "2020-12-14",
+          "source_url": "https://fssai.gov.in/docs/food-law/regulations/Comp_Labelling%20Display_Version%20VIII_09_09_2025.pdf"
+        },
+        {
+          "rule_id": "IN_02",
+          "jurisdiction_id": "IN_FSSAI_LMPC",
+          "jurisdiction_name": "India",
+          "category": "FOP Symbol",
+          "severity": "CRITICAL",
+          "rule_title": "Veg / Non-Veg Symbol on PDP",
+          "check_condition": "Check PDP for green circle-in-square or brown triangle-in-square",
+          "pass_criteria": "Symbol matches box size (6mm to 16mm by PDP area) and ingredient/additive origin",
+          "fail_reason": "Missing or undersized Veg/Non-Veg symbol on PDP",
+          "legal_citation": "FSS (L&D) Reg 5(4)(c)",
+          "effective_date": "2020-12-14",
+          "source_url": "https://www.legitquest.com/act/food-safety-and-standards-labelling-and-display-regulations-2020/C710"
+        },
+        {
+          "rule_id": "IN_03",
+          "jurisdiction_id": "IN_FSSAI_LMPC",
+          "jurisdiction_name": "India",
+          "category": "Allergens",
+          "severity": "CRITICAL",
+          "rule_title": "8-Category Allergen 'Contains' Statement",
+          "check_condition": "Scan ingredients against 8 FSSAI allergen classes",
+          "pass_criteria": "Separate 'Contains ...' statement lists all present allergens (and sulphites >=10 mg/kg)",
+          "fail_reason": "Undeclared allergen or missing 'Contains' statement",
+          "legal_citation": "FSS (L&D) Reg 5(14)",
+          "effective_date": "2020-12-14",
+          "source_url": "https://fssai.gov.in/docs/food-law/regulations/Comp_Labelling%20Display_Version%20VIII_09_09_2025.pdf"
+        },
+        {
+          "rule_id": "IN_04",
+          "jurisdiction_id": "IN_FSSAI_LMPC",
+          "jurisdiction_name": "India",
+          "category": "Nutrition",
+          "severity": "CRITICAL",
+          "rule_title": "Nutrition Table + % RDA Contribution",
+          "check_condition": "Check nutrition panel nutrients and % RDA column",
+          "pass_criteria": "Includes 9 mandatory nutrients + % RDA based on 2000 kcal / 67g fat / 22g sat fat / 2g trans fat / 50g added sugar / 2000mg sodium",
+          "fail_reason": "Incomplete nutrition panel or missing % RDA",
+          "legal_citation": "FSS (L&D) Reg 5(3)(b)",
+          "effective_date": "2020-12-14",
+          "source_url": "https://fssai.gov.in/docs/food-law/regulations/5fd87c6a0f6adGazette_Notification_Labelling_Display_14_12_2020.pdf"
+        },
+        {
+          "rule_id": "IN_05",
+          "jurisdiction_id": "IN_FSSAI_LMPC",
+          "jurisdiction_name": "India",
+          "category": "Metrology",
+          "severity": "CRITICAL",
+          "rule_title": "MRP, Net Qty & Clear Space",
+          "check_condition": "Check PDP for Net Qty + MRP + clear space",
+          "pass_criteria": "MRP inclusive of taxes present; Net Qty has >=1x height above/below & >=2x left/right clear space; LMPC Table-I font height met",
+          "fail_reason": "Missing MRP, insufficient clear space, or undersized Net Qty font",
+          "legal_citation": "LMPC Rules 2011 Rules 6, 7, 8",
+          "effective_date": "2011-04-01",
+          "source_url": "https://indiankanoon.org/doc/151004919/"
+        },
+        {
+          "rule_id": "IN_06",
+          "jurisdiction_id": "IN_FSSAI_LMPC",
+          "jurisdiction_name": "India",
+          "category": "Licensing",
+          "severity": "CRITICAL",
+          "rule_title": "FSSAI Logo & 14-Digit License No.",
+          "check_condition": "Check label for FSSAI logo + 14-digit Lic. No.",
+          "pass_criteria": "Contrast-color FSSAI logo + valid 14-digit 'Lic. No. XXXXXXXXXXXXXX' present",
+          "fail_reason": "Missing FSSAI logo or 14-digit license number",
+          "legal_citation": "FSS (L&D) Reg 5(7)",
+          "effective_date": "2020-12-14",
+          "source_url": "https://fssai.gov.in/docs/food-law/regulations/Comp_Labelling%20Display_Version%20VIII_09_09_2025.pdf"
+        },
+        {
+          "rule_id": "IN_07",
+          "jurisdiction_id": "IN_FSSAI_LMPC",
+          "jurisdiction_name": "India",
+          "category": "Claims",
+          "severity": "MAJOR",
+          "rule_title": "Ban on '100% Fruit Juice' (Reconstituted) & A1/A2 Claims",
+          "check_condition": "Scan marketing copy for '100% fruit juice' or 'A1/A2'",
+          "pass_criteria": "No '100% fruit juice' on reconstituted juices; no A1/A2 milk claims",
+          "fail_reason": "Prohibited reconstituted juice or A1/A2 claim detected",
+          "legal_citation": "FSSAI Advisories 2024",
+          "effective_date": "2024-09-01",
+          "source_url": "https://fssai.gov.in/upload/advisories/2024/06/665eb7e80327aAdvisory%20100_percent%20Fruit%20juices.pdf"
+        },
+        {
+          "rule_id": "IN_08",
+          "jurisdiction_id": "IN_FSSAI_LMPC",
+          "jurisdiction_name": "India",
+          "category": "Dates & Traceability",
+          "severity": "CRITICAL",
+          "rule_title": "Grouped Mfg & Expiry Dates + Lot + Consumer Care",
+          "check_condition": "Check date grouping, lot code, and consumer care block",
+          "pass_criteria": "Mfg and Expiry/Use-by dates grouped in one place; Lot no. & consumer care phone/email/address present",
+          "fail_reason": "Dates not grouped together or missing consumer care details",
+          "legal_citation": "FSS (L&D) Reg 5(6), 5(9), 5(10)",
+          "effective_date": "2020-12-14",
+          "source_url": "https://fssai.gov.in/upload/uploadfiles/files/FAQ_Labelling_Display_23_06_2022.pdf"
+        }
+      ]
+    },
+    {
+      "jurisdiction_id": "US_FDA",
+      "country_region": "United States",
+      "regulatory_authorities": [
+        {
+          "name": "U.S. Food and Drug Administration (FDA)",
+          "url": "https://www.fda.gov/food/food-labeling-nutrition"
+        },
+        {
+          "name": "Electronic Code of Federal Regulations (21 CFR Part 101)",
+          "url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101"
+        }
+      ],
+      "governing_statutes": [
+        {
+          "title": "21 CFR Part 101 (Food Labeling)",
+          "url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101"
+        },
+        {
+          "title": "FDA Food Labeling Guide",
+          "url": "https://www.fda.gov/files/food/published/Food-Labeling-Guide-%28PDF%29.pdf"
+        },
+        {
+          "title": "FASTER Act (Sesame 9th Major Allergen)",
+          "url": "https://www.fda.gov/food/food-allergies/faster-act-sesame-ninth-major-food-allergen"
+        }
+      ],
+      "language_requirements": {
+        "mandatory_languages": [
+          "English"
+        ],
+        "rule": "Mandatory English (Spanish allowed in Puerto Rico). If ANY foreign-language text appears anywhere on the label, ALL mandatory statements must appear in both English and that foreign language (21 CFR 101.15(c)(2)).",
+        "citation": "21 CFR 101.15(c)",
+        "source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101"
+      },
+      "mandatory_elements": [
+        {
+          "element": "Statement of Identity",
+          "panel": "PDP",
+          "rule": "Common or usual name or standard of identity",
+          "citation": "21 CFR 101.3"
+        },
+        {
+          "element": "Net Quantity of Contents",
+          "panel": "PDP (bottom 30%)",
+          "rule": "Dual declaration: both avoirdupois (oz/lb or fl oz) and metric (g/kg or mL/L)",
+          "citation": "21 CFR 101.7"
+        },
+        {
+          "element": "Nutrition Facts Label",
+          "panel": "Information Panel (right of PDP)",
+          "rule": "Vertical/tabular/linear format per 21 CFR 101.9",
+          "citation": "21 CFR 101.9"
+        },
+        {
+          "element": "Ingredients List",
+          "panel": "Information Panel or PDP",
+          "rule": "Descending order of predominance by weight",
+          "citation": "21 CFR 101.4"
+        },
+        {
+          "element": "Major Food Allergens (9)",
+          "panel": "Information Panel (adj. to ingredients)",
+          "rule": "Parentheses in ingredients OR 'Contains:' statement listing ALL major allergens present",
+          "citation": "21 U.S.C. 343(w)"
+        },
+        {
+          "element": "Manufacturer / Packer / Distributor",
+          "panel": "Information Panel or PDP",
+          "rule": "Name + street address (if not in directory), city, state, ZIP",
+          "citation": "21 CFR 101.5"
+        },
+        {
+          "element": "Country of Origin (Imports)",
+          "panel": "Close proximity to distributor",
+          "rule": "Mandatory for imported foods in English under CBP 19 CFR Part 134",
+          "citation": "19 U.S.C. 1304(a)"
+        }
+      ],
+      "allergen_rules": {
+        "count": 9,
+        "exact_allergen_list": [
+          "Milk",
+          "Eggs",
+          "Fish",
+          "Crustacean shellfish",
+          "Tree nuts",
+          "Peanuts",
+          "Wheat",
+          "Soybeans",
+          "Sesame"
+        ],
+        "formatting_rules": "Either in parentheses in ingredient list (e.g., 'tahini (sesame)') OR in a 'Contains:' statement immediately after/adjacent to ingredients. If 'Contains:' is used, it MUST list all major allergens present even if already in ingredients.",
+        "citation": "FALCPA & FASTER Act (21 U.S.C. 321(qq), 343(w))",
+        "source_url": "https://www.accessdata.fda.gov/cms_ia/importalert_561.html"
+      },
+      "nutrition_panel_rules": {
+        "required_nutrients": [
+          "Serving size",
+          "Servings per container",
+          "Calories (22 pt numeric, 16 pt label)",
+          "Total Fat",
+          "Saturated Fat",
+          "Trans Fat",
+          "Cholesterol",
+          "Sodium",
+          "Total Carbohydrate",
+          "Dietary Fiber",
+          "Total Sugars",
+          "Added Sugars",
+          "Protein",
+          "Vitamin D",
+          "Calcium",
+          "Iron",
+          "Potassium"
+        ],
+        "basis": "Per serving + % Daily Value",
+        "exemptions": "21 CFR 101.9(j) small business / low-volume / insignificant nutrient exemptions",
+        "source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-A/section-101.9"
+      },
+      "font_size_and_legibility_rules": [
+        {
+          "element": "Net Quantity",
+          "condition": "PDP <= 5 sq in",
+          "min_height": "1/16 in (~1.6 mm)",
+          "citation": "21 CFR 101.7(i)(1)"
+        },
+        {
+          "element": "Net Quantity",
+          "condition": "PDP > 5 to <= 25 sq in",
+          "min_height": "1/8 in (~3.2 mm)",
+          "citation": "21 CFR 101.7(i)(2)"
+        },
+        {
+          "element": "Net Quantity",
+          "condition": "PDP > 25 to <= 100 sq in",
+          "min_height": "3/16 in (~4.8 mm)",
+          "citation": "21 CFR 101.7(i)(3)"
+        },
+        {
+          "element": "Net Quantity",
+          "condition": "PDP > 100 to <= 400 sq in",
+          "min_height": "1/4 in (~6.4 mm)",
+          "citation": "21 CFR 101.7(i)(4)"
+        },
+        {
+          "element": "Net Quantity",
+          "condition": "PDP > 400 sq in",
+          "min_height": "1/2 in (~12.7 mm)",
+          "citation": "21 CFR 101.7(i)(4)"
+        },
+        {
+          "element": "Info Panel Text (Ingredients, Allergens, Address)",
+          "condition": "Standard (lowercase 'o')",
+          "min_height": "1/16 in (~1.6 mm)",
+          "citation": "21 CFR 101.2(c)"
+        },
+        {
+          "element": "Nutrition Facts: Calories number / label / nutrients / footnotes",
+          "condition": "Standard vertical",
+          "min_height": "22 pt / 16 pt / 8 pt / 6 pt",
+          "citation": "21 CFR 101.9(d)(1)(iii)"
+        }
+      ],
+      "front_of_pack_and_symbols": {
+        "mandatory_fop": [],
+        "proposed_fop": "Proposed Jan 16, 2025 (90 FR 5426, proposed 21 CFR 101.6): FOP 'Nutrition Info' box rating Saturated Fat, Sodium, Added Sugars as Low/Med/High (not yet mandatory as of Dec 2026).",
+        "source_url": "https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/front-package-nutrition-labeling"
+      },
+      "claims_and_prohibited_claims": {
+        "permitted": "FDA-defined nutrient content claims (<=2x Statement of Identity size; disclosure required if Fat >13g, Sat Fat >4g, Chol >60mg, or Sodium >480mg); Gluten-Free (<20 ppm, 21 CFR 101.91); Updated 'Healthy' claim (21 CFR 101.65(d), effective Apr 28, 2025, mandatory compliance Feb 25, 2028).",
+        "prohibited": [
+          "Unapproved disease diagnosis/cure/treatment claims",
+          "Unapproved nutrient content or health claims",
+          "Misleading 'Healthy' claims failing food-group & sugar/sodium/sat-fat caps after Feb 25, 2028"
+        ],
+        "source_url": "https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/use-healthy-claim-food-labeling"
+      },
+      "regulatory_updates_2024_2028": [
+        {
+          "effective_date": "2025-04-28",
+          "summary": "Updated 'Healthy' nutrient content claim final rule effective (mandatory compliance Feb 25, 2028).",
+          "source_url": "https://www.fda.gov/food/hfp-constituent-updates/fda-finalizes-updated-healthy-nutrient-content-claim"
+        },
+        {
+          "effective_date": "2025-01-16",
+          "summary": "Proposed FOP 'Nutrition Info' box rule published (90 FR 5426); comment period closed July 15, 2025.",
+          "source_url": "https://www.fda.gov/food/hfp-constituent-updates/fda-issues-proposed-rule-front-package-nutrition-labeling"
+        }
+      ],
+      "machine_checkable_validation_rules": [
+        {
+          "rule_id": "US_01",
+          "jurisdiction_id": "US_FDA",
+          "jurisdiction_name": "United States",
+          "category": "Language",
+          "severity": "CRITICAL",
+          "rule_title": "English & Foreign Language Mirroring",
+          "check_condition": "Check language of all text blocks",
+          "pass_criteria": "All mandatory info in English; if any foreign text exists, 100% of mandatory info is mirrored in that language",
+          "fail_reason": "Missing English or unmirrored foreign-language label",
+          "legal_citation": "21 CFR 101.15(c)",
+          "effective_date": "1993-01-01",
+          "source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101"
+        },
+        {
+          "rule_id": "US_02",
+          "jurisdiction_id": "US_FDA",
+          "jurisdiction_name": "United States",
+          "category": "PDP",
+          "severity": "CRITICAL",
+          "rule_title": "Statement of Identity & Dual Net Qty in Bottom 30%",
+          "check_condition": "Check PDP for identity + dual Net Qty",
+          "pass_criteria": "Statement of identity on PDP; Net Qty in bottom 30% in BOTH US customary and metric units at 21 CFR 101.7(i) height",
+          "fail_reason": "Missing dual units, wrong PDP placement, or undersized Net Qty",
+          "legal_citation": "21 CFR 101.3, 101.7",
+          "effective_date": "1993-01-01",
+          "source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-A/section-101.7"
+        },
+        {
+          "rule_id": "US_03",
+          "jurisdiction_id": "US_FDA",
+          "jurisdiction_name": "United States",
+          "category": "Allergens",
+          "severity": "CRITICAL",
+          "rule_title": "9 Major Allergens (incl. Sesame)",
+          "check_condition": "Scan ingredients for milk, eggs, fish, crustacean, tree nuts, peanuts, wheat, soy, sesame",
+          "pass_criteria": "Declared in parentheses in ingredients OR 'Contains:' listing ALL 9 major allergens present",
+          "fail_reason": "Undeclared sesame/major allergen or incomplete 'Contains:' list",
+          "legal_citation": "21 U.S.C. 343(w) / FASTER Act",
+          "effective_date": "2023-01-01",
+          "source_url": "https://www.fda.gov/food/food-allergies/faster-act-sesame-ninth-major-food-allergen"
+        },
+        {
+          "rule_id": "US_04",
+          "jurisdiction_id": "US_FDA",
+          "jurisdiction_name": "United States",
+          "category": "Nutrition",
+          "severity": "CRITICAL",
+          "rule_title": "Nutrition Facts Typography (22pt/16pt/8pt/6pt)",
+          "check_condition": "Check Nutrition Facts label elements and pt sizes",
+          "pass_criteria": "Includes Added Sugars, Vit D, Ca, Fe, K; numeric Calories >=22pt, 'Calories' >=16pt, nutrients >=8pt, footnotes >=6pt",
+          "fail_reason": "Missing Added Sugars or non-compliant Nutrition Facts pt sizes",
+          "legal_citation": "21 CFR 101.9(d)",
+          "effective_date": "2020-01-01",
+          "source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-A/section-101.9"
+        },
+        {
+          "rule_id": "US_05",
+          "jurisdiction_id": "US_FDA",
+          "jurisdiction_name": "United States",
+          "category": "Info Panel",
+          "severity": "MAJOR",
+          "rule_title": "Information Panel Grouping & 1/16 in Minimum",
+          "check_condition": "Check Info Panel immediately right of PDP",
+          "pass_criteria": "Nutrition Facts, Ingredients, Allergens, and Manufacturer/Distributor grouped without intervening material; text >=1/16 in (1.6 mm)",
+          "fail_reason": "Intervening marketing copy or text <1/16 in",
+          "legal_citation": "21 CFR 101.2",
+          "effective_date": "1993-01-01",
+          "source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-A"
+        },
+        {
+          "rule_id": "US_06",
+          "jurisdiction_id": "US_FDA",
+          "jurisdiction_name": "United States",
+          "category": "Claims",
+          "severity": "MAJOR",
+          "rule_title": "Updated 'Healthy' Claim & Nutrient Disclosure",
+          "check_condition": "Check PDP for 'Healthy' or nutrient content claims",
+          "pass_criteria": "'Healthy' meets 21 CFR 101.65(d) food-group & sugar/sodium/sat-fat caps (mandatory Feb 25, 2028); disclosure added if Fat >13g/Sat Fat >4g/Na >480mg",
+          "fail_reason": "Unqualified 'Healthy' claim or missing disclosure statement",
+          "legal_citation": "21 CFR 101.65(d), 101.13(h)",
+          "effective_date": "2025-04-28",
+          "source_url": "https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/use-healthy-claim-food-labeling"
+        }
+      ]
+    },
+    {
+      "jurisdiction_id": "AU_NZ_FSANZ",
+      "country_region": "Australia & New Zealand",
+      "regulatory_authorities": [
+        {
+          "name": "Food Standards Australia New Zealand (FSANZ)",
+          "url": "https://www.foodstandards.gov.au/food-standards-code/legislation"
+        },
+        {
+          "name": "ACCC (Australia Country of Origin)",
+          "url": "https://www.accc.gov.au/business/advertising-and-promotions/country-of-origin-food-labelling"
+        },
+        {
+          "name": "National Measurement Institute (Australia)",
+          "url": "https://www.industry.gov.au/sites/default/files/2019-04/guide-to-the-average-quantity-system.pdf"
+        }
+      ],
+      "governing_statutes": [
+        {
+          "title": "Australia New Zealand Food Standards Code (Oct 2026 Compilation)",
+          "url": "https://www.foodstandards.gov.au/sites/default/files/2026-10/Food%20Standards%20Code%20-%20Compilation%20%28October%202026%29.pdf"
+        },
+        {
+          "title": "FSANZ PEAL Allergen Labelling",
+          "url": "https://www.foodstandards.gov.au/business/labelling/allergen-labelling"
+        },
+        {
+          "title": "Country of Origin Food Labelling Information Standard 2016 (AU)",
+          "url": "https://www.accc.gov.au/business/advertising-and-promotions/country-of-origin-food-labelling"
+        }
+      ],
+      "language_requirements": {
+        "mandatory_languages": [
+          "English"
+        ],
+        "rule": "English is mandatory for all required Code statements; other languages permitted if non-contradictory.",
+        "citation": "Standard 1.2.1",
+        "source_url": "https://www.foodstandards.gov.au/sites/default/files/2026-10/Food%20Standards%20Code%20-%20Compilation%20%28October%202026%29.pdf"
+      },
+      "mandatory_elements": [
+        {
+          "element": "Food Name & Supplier ID",
+          "panel": "Any / PDP",
+          "rule": "Prescribed or true name, lot ID, and AU/NZ street address of supplier",
+          "citation": "Standard 1.2.2"
+        },
+        {
+          "element": "Statement of Ingredients",
+          "panel": "Info Panel",
+          "rule": "Descending order by ingoing weight; compound ingredients >=5% must declare sub-ingredients; food additives by class + name/INS",
+          "citation": "Standard 1.2.4"
+        },
+        {
+          "element": "Characterising Ingredients (%)",
+          "panel": "Ingredients List",
+          "rule": "Percentage (%) immediately after ingredient name (nearest whole %, or 0.5% if <5%)",
+          "citation": "Standard 1.2.10"
+        },
+        {
+          "element": "Date Marking",
+          "panel": "Any",
+          "rule": "Required if shelf life <2 years: Use-by (safety) or Best-before (quality)",
+          "citation": "Standard 1.2.5"
+        },
+        {
+          "element": "Nutrition Information Panel (NIP)",
+          "panel": "Info Panel",
+          "rule": "Mandatory 7 items per serving and per 100 g/ml (exempt <100 cm2 unless claim made)",
+          "citation": "Standard 1.2.8"
+        },
+        {
+          "element": "Net Quantity",
+          "panel": "PDP",
+          "rule": "Metric units, >=2 mm from package edges and >=2 mm from graphics/copy",
+          "citation": "National Trade Measurement Regs 2009"
+        },
+        {
+          "element": "Country of Origin (CoOL)",
+          "panel": "PDP / Standard Mark",
+          "rule": "AU: 3-component mark (Kangaroo + bar chart + text) for Made/Grown in AU priority foods; boxed text for imported priority foods. NZ: single-ingredient fresh/frozen/thawed only.",
+          "citation": "AU CoOL Standard 2016 / NZ Regs 2021"
+        }
+      ],
+      "allergen_rules": {
+        "count": 24,
+        "exact_allergen_list": [
+          "wheat",
+          "fish",
+          "crustacean",
+          "mollusc",
+          "egg",
+          "milk",
+          "lupin",
+          "peanut",
+          "soy / soya / soybean",
+          "sesame",
+          "almond",
+          "Brazil nut",
+          "cashew",
+          "hazelnut",
+          "macadamia",
+          "pecan",
+          "pistachio",
+          "pine nut",
+          "walnut",
+          "barley (if containing gluten)",
+          "oats (if containing gluten)",
+          "rye (if containing gluten)",
+          "gluten (in summary if wheat/barley/oats/rye contains gluten)",
+          "sulphites (added >= 10 mg/kg)"
+        ],
+        "formatting_rules": "PEAL (mandatory Feb 25, 2026): Dual declaration REQUIRED — (1) BOLD in ingredient list (>= ingredient font size), AND (2) separate BOLD 'Contains ...' summary statement directly next to and in the same field of view as the ingredient list.",
+        "citation": "Standard 1.2.3 & Schedule 9",
+        "source_url": "https://www.foodstandards.gov.au/business/labelling/allergen-labelling"
+      },
+      "nutrition_panel_rules": {
+        "required_nutrients": [
+          "Energy (kJ, optional kcal)",
+          "Protein (g)",
+          "Total Fat (g)",
+          "Saturated Fat (g)",
+          "Carbohydrate (g)",
+          "Sugars (g)",
+          "Sodium (mg)"
+        ],
+        "basis": "Per serving AND per 100 g / 100 ml",
+        "exemptions": "Unpackaged foods, herbs/spices/water/tea/coffee, small packs <100 cm2 (unless claim made)",
+        "source_url": "https://www.foodstandards.gov.au/consumer/labelling/panels"
+      },
+      "font_size_and_legibility_rules": [
+        {
+          "element": "Warning Statements",
+          "condition": "Standard / Small pack (<100 cm2)",
+          "min_height_mm": "3.0 mm / 1.5 mm",
+          "citation": "Standard 1.2.1 / 1.2.3"
+        },
+        {
+          "element": "Net Quantity",
+          "condition": "Largest package dimension <120 mm",
+          "min_height_mm": "2.0 mm",
+          "citation": "Trade Measurement Regs 2009"
+        },
+        {
+          "element": "Net Quantity",
+          "condition": "120 mm to <230 mm",
+          "min_height_mm": "2.5 mm",
+          "citation": "Trade Measurement Regs 2009"
+        },
+        {
+          "element": "Net Quantity",
+          "condition": "230 mm to <360 mm",
+          "min_height_mm": "3.3 mm",
+          "citation": "Trade Measurement Regs 2009"
+        },
+        {
+          "element": "Net Quantity",
+          "condition": ">360 mm",
+          "min_height_mm": "4.8 mm",
+          "citation": "Trade Measurement Regs 2009"
+        },
+        {
+          "element": "AQS e-mark (if used)",
+          "condition": "PDP",
+          "min_height_mm": "3.0 mm",
+          "citation": "NMI AQS Guide"
+        }
+      ],
+      "front_of_pack_and_symbols": {
+        "mandatory_fop": [
+          "Australia CoOL Mark (3-component Kangaroo/bar/text or boxed imported text)",
+          "Pregnancy Warning Label on alcohol (>1.15% ABV, Standard 2.7.1)"
+        ],
+        "voluntary_fop": [
+          "Health Star Rating (0.5 to 5.0 stars — mandating proposal requested Feb 13, 2026)"
+        ],
+        "source_url": "https://www.healthstarrating.gov.au/news/proposal-mandating-health-star-rating-system"
+      },
+      "claims_and_prohibited_claims": {
+        "permitted": "Nutrition content claims meeting Schedule 4; Health claims ONLY if food passes Nutrient Profiling Scoring Criterion (NPSC) (general-level or 13 Schedule 4 high-level).",
+        "prohibited": [
+          "Health claims on foods failing NPSC",
+          "Health claims on alcohol (>1.15% ABV)",
+          "Alcohol nutrition claims except energy, carbohydrate, sugar, or gluten"
+        ],
+        "source_url": "https://www.foodstandards.gov.au/consumer/labelling/nutrition"
+      },
+      "regulatory_updates_2024_2028": [
+        {
+          "effective_date": "2026-02-25",
+          "summary": "PEAL 2-year stock-in-trade transition ended; full enforcement of Plain English Allergen Labelling.",
+          "source_url": "https://www.foodstandards.gov.au/business/labelling/allergen-labelling"
+        },
+        {
+          "effective_date": "2026-02-13",
+          "summary": "Food Ministers formally requested FSANZ to prepare proposal to mandate Health Star Rating (HSR).",
+          "source_url": "https://www.healthstarrating.gov.au/news/proposal-mandating-health-star-rating-system"
+        },
+        {
+          "effective_date": "2028-08-13",
+          "summary": "Mandatory ENERGY INFORMATION box on packaged alcoholic beverages >=0.5% ABV (gazetted Aug 13, 2025, 3-yr transition).",
+          "source_url": "https://www.foodstandards.gov.au/food-standards-code/proposals/Proposal-P1059-Energy-labelling-on-alcoholic-beverages"
+        }
+      ],
+      "machine_checkable_validation_rules": [
+        {
+          "rule_id": "ANZ_01",
+          "jurisdiction_id": "AU_NZ_FSANZ",
+          "jurisdiction_name": "Australia & New Zealand",
+          "category": "Allergens",
+          "severity": "CRITICAL",
+          "rule_title": "PEAL Dual-Location Bold Allergen Declaration",
+          "check_condition": "Check ingredients and summary statement against 24 PEAL terms",
+          "pass_criteria": "Every allergen in BOLD in ingredients (>= ingredient font) AND repeated in BOLD 'Contains ...' statement adjacent to ingredients",
+          "fail_reason": "Missing bolding, missing 'Contains' summary, or non-PEAL term",
+          "legal_citation": "Standard 1.2.3 & Sched 9",
+          "effective_date": "2026-02-25",
+          "source_url": "https://www.foodstandards.gov.au/business/labelling/allergen-labelling"
+        },
+        {
+          "rule_id": "ANZ_02",
+          "jurisdiction_id": "AU_NZ_FSANZ",
+          "jurisdiction_name": "Australia & New Zealand",
+          "category": "Ingredients",
+          "severity": "MAJOR",
+          "rule_title": "Characterising Ingredients % Declaration",
+          "check_condition": "Check if ingredient is in food name or pictured",
+          "pass_criteria": "Percentage (%) declared in brackets immediately after characterising ingredient",
+          "fail_reason": "Missing characterising ingredient %",
+          "legal_citation": "Standard 1.2.10",
+          "effective_date": "2016-03-01",
+          "source_url": "https://www.foodstandards.gov.au/sites/default/files/2026-10/Food%20Standards%20Code%20-%20Compilation%20%28October%202026%29.pdf"
+        },
+        {
+          "rule_id": "ANZ_03",
+          "jurisdiction_id": "AU_NZ_FSANZ",
+          "jurisdiction_name": "Australia & New Zealand",
+          "category": "FOP / Origin",
+          "severity": "CRITICAL",
+          "rule_title": "Australia Country of Origin (CoOL) Standard Mark",
+          "check_condition": "Check if priority food sold in Australia",
+          "pass_criteria": "3-component mark (Kangaroo + bar chart + text) for Made/Grown in AU, or boxed text for imported priority foods",
+          "fail_reason": "Missing or incorrect CoOL mark on priority food",
+          "legal_citation": "AU CoOL Standard 2016",
+          "effective_date": "2018-07-01",
+          "source_url": "https://www.accc.gov.au/business/advertising-and-promotions/country-of-origin-food-labelling"
+        },
+        {
+          "rule_id": "ANZ_04",
+          "jurisdiction_id": "AU_NZ_FSANZ",
+          "jurisdiction_name": "Australia & New Zealand",
+          "category": "Metrology",
+          "severity": "CRITICAL",
+          "rule_title": "Net Quantity Height & 2mm Clearance",
+          "check_condition": "Check PDP Net Qty font height vs max dimension",
+          "pass_criteria": "Meets 2.0/2.5/3.3/4.8 mm tier and >=2 mm clearance from edges and graphics",
+          "fail_reason": "Undersized Net Qty or <2 mm clearance",
+          "legal_citation": "Trade Measurement Regs 2009",
+          "effective_date": "2009-07-01",
+          "source_url": "https://www.wineaustralia.com/labelling/guide-to-requirements"
+        },
+        {
+          "rule_id": "ANZ_05",
+          "jurisdiction_id": "AU_NZ_FSANZ",
+          "jurisdiction_name": "Australia & New Zealand",
+          "category": "Nutrition & Claims",
+          "severity": "MAJOR",
+          "rule_title": "NIP 7 Items (kJ) & NPSC Health Claim Gate",
+          "check_condition": "Check NIP and any health claims",
+          "pass_criteria": "NIP lists 7 mandatory items per serving & 100g/ml with Energy in kJ; health claims pass NPSC",
+          "fail_reason": "Missing kJ in NIP or health claim on NPSC-failing food",
+          "legal_citation": "Standards 1.2.7, 1.2.8",
+          "effective_date": "2016-03-01",
+          "source_url": "https://www.foodstandards.gov.au/consumer/labelling/nutrition"
+        },
+        {
+          "rule_id": "ANZ_06",
+          "jurisdiction_id": "AU_NZ_FSANZ",
+          "jurisdiction_name": "Australia & New Zealand",
+          "category": "Alcohol",
+          "severity": "CRITICAL",
+          "rule_title": "Pregnancy Warning Label (>1.15% ABV)",
+          "check_condition": "Check if beverage >1.15% ABV",
+          "pass_criteria": "Mandatory Pregnancy Warning pictogram/wording present; no health claims",
+          "fail_reason": "Missing Pregnancy Warning on alcohol >1.15% ABV",
+          "legal_citation": "Standard 2.7.1",
+          "effective_date": "2023-07-31",
+          "source_url": "https://www.foodstandards.gov.au/consumer/labelling/Labelling-of-alcoholic-beverages"
+        }
+      ]
+    },
+    {
+      "jurisdiction_id": "DE_EU_BMEL_FIC",
+      "country_region": "Germany & European Union",
+      "regulatory_authorities": [
+        {
+          "name": "European Commission / EUR-Lex",
+          "url": "https://eur-lex.europa.eu/eli/reg/2011/1169/oj/eng"
+        },
+        {
+          "name": "German Federal Ministry of Agriculture, Food and Regional Identity (BMLEH, formerly BMEL)",
+          "url": "https://www.bmleh.de/DE/themen/ernaehrung/lebensmittel-kennzeichnung/freiwillige-angaben-und-label/nutri-score/nutri-score-weiterentwicklung.html"
+        },
+        {
+          "name": "German Federal Ministry for the Environment (BMUKN - VerpackDG)",
+          "url": "https://www.bundesumweltministerium.de/gesetz/gesetz-zur-anpassung-des-verpackungsrechts-und-anderer-rechtsbereiche-an-die-verordnung-eu-2025-40"
+        }
+      ],
+      "governing_statutes": [
+        {
+          "title": "Regulation (EU) No 1169/2011 (FIC, consolidated 01/04/2025)",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:02011R1169-20250401"
+        },
+        {
+          "title": "Regulation (EC) No 1924/2006 (Nutrition & Health Claims)",
+          "url": "https://eur-lex.europa.eu/eli/reg/2006/1924/oj/eng"
+        },
+        {
+          "title": "Regulation (EU) 2025/40 (PPWR)",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32025R0040"
+        },
+        {
+          "title": "LMIDV (German Food Information Implementation Ordinance)",
+          "url": "https://www.gesetze-im-internet.de/lmidv/BJNR227210017.html"
+        },
+        {
+          "title": "FPackV (German Prepackaged Goods Ordinance)",
+          "url": "https://www.gesetze-im-internet.de/fpackv/BJNR250410020.html"
+        },
+        {
+          "title": "VerpackDG (German Packaging Law, in force Aug 12, 2026)",
+          "url": "https://www.gesetze-im-internet.de/verpackdg/BJNR0CF0B0026.html"
+        }
+      ],
+      "language_requirements": {
+        "mandatory_languages": [
+          "German (in Germany)",
+          "Official EU language(s) of Member State of sale"
+        ],
+        "rule": "All mandatory food information must appear in German when marketed in Germany (LMIDV § 2(1)).",
+        "citation": "EU 1169/2011 Art. 15(1); LMIDV § 2(1)",
+        "source_url": "https://www.gesetze-im-internet.de/lmidv/BJNR227210017.html"
+      },
+      "mandatory_elements": [
+        {
+          "element": "Name of Food",
+          "panel": "Same field of vision as Net Qty & ABV",
+          "rule": "Legal, customary, or descriptive name + physical condition/treatment",
+          "citation": "EU 1169/2011 Art. 9(1)(a), 13(5)"
+        },
+        {
+          "element": "Net Quantity",
+          "panel": "Same field of vision as Name & ABV",
+          "rule": "Metric (g, kg, ml, cl, l) + drained weight (Abtropfgewicht) in immediate proximity",
+          "citation": "EU 1169/2011 Art. 9(1)(e); FPackV §§ 4-5"
+        },
+        {
+          "element": "Alcoholic Strength",
+          "panel": "Same field of vision as Name & Net Qty",
+          "rule": "Mandatory '% vol' for beverages >1.2% ABV",
+          "citation": "EU 1169/2011 Art. 9(1)(k), 13(5)"
+        },
+        {
+          "element": "Ingredients List",
+          "panel": "Info Panel",
+          "rule": "Heading 'Zutaten'; descending weight order. German rule: prepacked beer MUST list ingredients (LMIDV § 3(1)).",
+          "citation": "EU 1169/2011 Art. 18; LMIDV § 3(1)"
+        },
+        {
+          "element": "14 Allergens (emphasised)",
+          "panel": "Ingredients List",
+          "rule": "Emphasised via distinct typeset (bold, font, or background color); if no ingredients list, prefix 'Enthält'",
+          "citation": "EU 1169/2011 Art. 21(1), Annex II"
+        },
+        {
+          "element": "QUID (%)",
+          "panel": "Ingredients List / Name",
+          "rule": "Percentage required if ingredient is in name, emphasised in words/pictures, or characterising",
+          "citation": "EU 1169/2011 Art. 22"
+        },
+        {
+          "element": "Nutrition Declaration",
+          "panel": "Info Panel",
+          "rule": "Mandatory 7-item table per 100g/100ml (exempt <25 cm2 unless claim made)",
+          "citation": "EU 1169/2011 Art. 30"
+        },
+        {
+          "element": "Durability / Use-by",
+          "panel": "Any",
+          "rule": "'Mindestens haltbar bis ...' or 'Zu verbrauchen bis ...' (sale past use-by is criminal offense)",
+          "citation": "EU 1169/2011 Art. 24; LMIDV § 6(2)"
+        },
+        {
+          "element": "Lot Mark",
+          "panel": "Any",
+          "rule": "Prefix 'L' unless date includes uncoded day & month or largest surface <10 cm2",
+          "citation": "Directive 2011/91/EU"
+        },
+        {
+          "element": "FBO Name & EU Address",
+          "panel": "Any",
+          "rule": "EU-established Food Business Operator name & address",
+          "citation": "EU 1169/2011 Art. 8(1), 9(1)(h)"
+        },
+        {
+          "element": "Country of Origin",
+          "panel": "Any",
+          "rule": "Mandatory for specific meats/honey/olive oil or if omission misleads; primary ingredient origin required if stated origin differs (Reg 2018/775)",
+          "citation": "EU 1169/2011 Art. 26; Reg 2018/775"
+        }
+      ],
+      "allergen_rules": {
+        "count": 14,
+        "exact_allergen_list": [
+          "Cereals containing gluten (wheat, rye, barley, oats, spelt, Khorasan)",
+          "Crustaceans",
+          "Eggs",
+          "Fish",
+          "Peanuts",
+          "Soybeans",
+          "Milk (including lactose)",
+          "Nuts (almonds, hazelnuts, walnuts, cashews, pecans, Brazil nuts, pistachios, macadamia)",
+          "Celery",
+          "Mustard",
+          "Sesame seeds",
+          "Sulphur dioxide and sulphites (>10 mg/kg or mg/L)",
+          "Lupin",
+          "Molluscs"
+        ],
+        "formatting_rules": "Must be emphasised in the ingredients list through a typeset that clearly distinguishes it from the rest (e.g., bold, italic, or background color). If no ingredients list, use 'Enthält [allergen]'.",
+        "citation": "Regulation (EU) No 1169/2011 Art. 21 & Annex II",
+        "source_url": "https://eur-lex.europa.eu/eli/reg/2011/1169/oj/eng"
+      },
+      "nutrition_panel_rules": {
+        "required_nutrients": [
+          "Energy (kJ and kcal)",
+          "Fat (g)",
+          "of which saturates (g)",
+          "Carbohydrate (g)",
+          "of which sugars (g)",
+          "Protein (g)",
+          "Salt (g)"
+        ],
+        "basis": "Per 100 g or 100 ml (optional per portion in addition)",
+        "exemptions": "Largest surface <25 cm2 (unless nutrition/health claim made), Annex V foods",
+        "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32011R1169"
+      },
+      "font_size_and_legibility_rules": [
+        {
+          "element": "All mandatory text",
+          "condition": "Standard (>= 80 cm2)",
+          "min_height_mm": "1.2 mm x-height",
+          "citation": "EU 1169/2011 Art. 13(2)"
+        },
+        {
+          "element": "All mandatory text",
+          "condition": "Largest surface < 80 cm2",
+          "min_height_mm": "0.9 mm x-height",
+          "citation": "EU 1169/2011 Art. 13(3)"
+        },
+        {
+          "element": "Net Quantity",
+          "condition": "5 g/ml to 50 g/ml",
+          "min_height_mm": "2.0 mm",
+          "citation": "FPackV § 38(2)"
+        },
+        {
+          "element": "Net Quantity",
+          "condition": "> 50 to 200 g/ml",
+          "min_height_mm": "3.0 mm",
+          "citation": "FPackV § 38(2)"
+        },
+        {
+          "element": "Net Quantity",
+          "condition": "> 200 to 1,000 g/ml",
+          "min_height_mm": "4.0 mm",
+          "citation": "FPackV § 38(2)"
+        },
+        {
+          "element": "Net Quantity",
+          "condition": "> 1,000 g/ml",
+          "min_height_mm": "6.0 mm",
+          "citation": "FPackV § 38(2)"
+        },
+        {
+          "element": "e-mark (voluntary)",
+          "condition": "Same field of vision as nominal qty",
+          "min_height_mm": "3.0 mm",
+          "citation": "FPackV § 11(2)"
+        }
+      ],
+      "front_of_pack_and_symbols": {
+        "voluntary_fop": [
+          "Nutri-Score (Germany: LMIDV § 4a; updated 2023 algorithm mandatory from Jan 1, 2026)"
+        ],
+        "packaging_and_recycling": "VerpackDG (LUCID registration + dual system participation); EU PPWR harmonised sorting labels mandatory from Aug 12, 2028.",
+        "source_url": "https://www.bmleh.de/DE/themen/ernaehrung/lebensmittel-kennzeichnung/freiwillige-angaben-und-label/nutri-score/nutri-score-weiterentwicklung.html"
+      },
+      "claims_and_prohibited_claims": {
+        "permitted": "Only Annex-listed nutrition claims and EU-authorised health claims (Arts. 13/14 Reg 1924/2006) with Art. 10 mandatory statements.",
+        "prohibited": [
+          "Claims suggesting health affected by not eating food",
+          "Rate/amount of weight loss claims",
+          "Recommendations by individual doctors/health professionals (Art. 12)"
+        ],
+        "source_url": "https://eur-lex.europa.eu/eli/reg/2006/1924/oj/eng"
+      },
+      "regulatory_updates_2024_2028": [
+        {
+          "effective_date": "2026-01-01",
+          "summary": "Germany: Mandatory switch to updated 2023 Nutri-Score algorithm for newly labeled products.",
+          "source_url": "https://www.bmleh.de/DE/themen/ernaehrung/lebensmittel-kennzeichnung/freiwillige-angaben-und-label/nutri-score/nutri-score-weiterentwicklung.html"
+        },
+        {
+          "effective_date": "2026-08-12",
+          "summary": "EU PPWR (Reg 2025/40) & German VerpackDG take effect; PFAS food-contact limits (<25 ppb single, <250 ppb sum).",
+          "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=OJ:L_202500040"
+        },
+        {
+          "effective_date": "2028-08-12",
+          "summary": "EU PPWR harmonised waste-sorting labels mandatory on packaging.",
+          "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32025R0040"
+        }
+      ],
+      "machine_checkable_validation_rules": [
+        {
+          "rule_id": "EU_01",
+          "jurisdiction_id": "DE_EU_BMEL_FIC",
+          "jurisdiction_name": "Germany & EU",
+          "category": "Typography",
+          "severity": "CRITICAL",
+          "rule_title": "1.2 mm Minimum x-Height (0.9 mm if <80 cm2)",
+          "check_condition": "Measure x-height of all mandatory text",
+          "pass_criteria": "All mandatory particulars >=1.2 mm x-height (>=0.9 mm if largest surface <80 cm2)",
+          "fail_reason": "Mandatory text x-height below 1.2 mm / 0.9 mm",
+          "legal_citation": "EU 1169/2011 Art. 13(2)-(3)",
+          "effective_date": "2014-12-13",
+          "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:02011R1169-20250401"
+        },
+        {
+          "rule_id": "EU_02",
+          "jurisdiction_id": "DE_EU_BMEL_FIC",
+          "jurisdiction_name": "Germany & EU",
+          "category": "Layout",
+          "severity": "CRITICAL",
+          "rule_title": "Same Field of Vision (Name, Net Qty, ABV)",
+          "check_condition": "Check spatial grouping of Name, Net Qty, ABV",
+          "pass_criteria": "Name of food, Net Quantity (g/kg/ml/cl/l), and ABV (>1.2%) appear in the same field of vision",
+          "fail_reason": "Name, Net Qty, and ABV split across panels",
+          "legal_citation": "EU 1169/2011 Art. 13(5)",
+          "effective_date": "2014-12-13",
+          "source_url": "https://eur-lex.europa.eu/eli/reg/2011/1169/oj/eng"
+        },
+        {
+          "rule_id": "EU_03",
+          "jurisdiction_id": "DE_EU_BMEL_FIC",
+          "jurisdiction_name": "Germany & EU",
+          "category": "Allergens",
+          "severity": "CRITICAL",
+          "rule_title": "14 EU Allergens Emphasised in 'Zutaten'",
+          "check_condition": "Check German ingredients list for 14 allergens",
+          "pass_criteria": "All 14 allergens emphasised via bold/font/color in 'Zutaten' list (or 'Enthält ...' if no list)",
+          "fail_reason": "Unemphasised allergen or missing German 'Zutaten'",
+          "legal_citation": "EU 1169/2011 Art. 21; LMIDV § 2",
+          "effective_date": "2014-12-13",
+          "source_url": "https://www.gesetze-im-internet.de/lmidv/BJNR227210017.html"
+        },
+        {
+          "rule_id": "EU_04",
+          "jurisdiction_id": "DE_EU_BMEL_FIC",
+          "jurisdiction_name": "Germany & EU",
+          "category": "Germany National",
+          "severity": "CRITICAL",
+          "rule_title": "German Language & Mandatory Beer Ingredients",
+          "check_condition": "Check language (German) and beer category",
+          "pass_criteria": "All mandatory info in German; prepacked beer includes full 'Zutaten' list",
+          "fail_reason": "Non-German mandatory text or beer missing ingredients",
+          "legal_citation": "LMIDV §§ 2(1), 3(1)",
+          "effective_date": "2017-07-13",
+          "source_url": "https://www.gesetze-im-internet.de/lmidv/BJNR227210017.html"
+        },
+        {
+          "rule_id": "EU_05",
+          "jurisdiction_id": "DE_EU_BMEL_FIC",
+          "jurisdiction_name": "Germany & EU",
+          "category": "FOP & Packaging",
+          "severity": "MAJOR",
+          "rule_title": "2023 Nutri-Score Algorithm & PPWR/VerpackDG",
+          "check_condition": "Check if Nutri-Score is displayed & check packaging",
+          "pass_criteria": "Newly labeled Nutri-Score packs use updated 2023 algorithm (eff. Jan 1, 2026); food-contact packaging meets PPWR PFAS limits (eff. Aug 12, 2026)",
+          "fail_reason": "Outdated Nutri-Score algorithm on 2026+ pack",
+          "legal_citation": "BMLEH; EU 2025/40; VerpackDG",
+          "effective_date": "2026-08-12",
+          "source_url": "https://www.bmleh.de/DE/themen/ernaehrung/lebensmittel-kennzeichnung/freiwillige-angaben-und-label/nutri-score/nutri-score-weiterentwicklung.html"
+        },
+        {
+          "rule_id": "EU_06",
+          "jurisdiction_id": "DE_EU_BMEL_FIC",
+          "jurisdiction_name": "Germany & EU",
+          "category": "Origin & FBO",
+          "severity": "CRITICAL",
+          "rule_title": "EU FBO Address & Primary Ingredient Origin",
+          "check_condition": "Check FBO address and origin claims",
+          "pass_criteria": "EU-established FBO address present; if origin stated differs from primary ingredient, primary ingredient origin declared",
+          "fail_reason": "Missing EU FBO address or unclarified origin",
+          "legal_citation": "EU 1169/2011 Art. 8, 26; Reg 2018/775",
+          "effective_date": "2020-04-01",
+          "source_url": "https://eur-lex.europa.eu/eli/reg_impl/2018/775/oj/eng"
+        }
+      ]
+    },
+    {
+      "jurisdiction_id": "UK_FSA_DEFRA",
+      "country_region": "United Kingdom (GB & NI)",
+      "regulatory_authorities": [
+        {
+          "name": "Food Standards Agency (FSA)",
+          "url": "https://www.food.gov.uk/business-guidance/business-guidance/packaging-and-labelling"
+        },
+        {
+          "name": "Defra / GOV.UK Packaging EPR & Labelling",
+          "url": "https://www.gov.uk/government/collections/extended-producer-responsibility-for-packaging"
+        }
+      ],
+      "governing_statutes": [
+        {
+          "title": "Assimilated Regulation (EU) No 1169/2011",
+          "url": "https://www.legislation.gov.uk/eur/2011/1169"
+        },
+        {
+          "title": "Food Information Regulations 2014 (SI 2014/1855 - England)",
+          "url": "https://www.legislation.gov.uk/uksi/2014/1855"
+        },
+        {
+          "title": "Weights and Measures (Packaged Goods) Regulations 2006 (SI 2006/659)",
+          "url": "https://www.legislation.gov.uk/uksi/2006/659"
+        },
+        {
+          "title": "Marking of Retail Goods Regulations 2025 (SI 2025/790)",
+          "url": "https://www.legislation.gov.uk/uksi/2025/790/pdfs/uksiem_20250790_en_001.pdf"
+        }
+      ],
+      "language_requirements": {
+        "mandatory_languages": [
+          "English"
+        ],
+        "rule": "Mandatory food information in Great Britain must appear in English (Welsh or other languages permitted alongside).",
+        "citation": "Assimilated 1169/2011 Art. 15(1)",
+        "source_url": "https://www.legislation.gov.uk/eur/2011/1169"
+      },
+      "mandatory_elements": [
+        {
+          "element": "Name, Net Quantity, ABV",
+          "panel": "Same field of vision",
+          "rule": "Same field of vision for name, net quantity (g/kg/ml/cl/l), and ABV (>1.2%)",
+          "citation": "Assimilated 1169/2011 Art. 13(5)"
+        },
+        {
+          "element": "Ingredients & 14 Allergens",
+          "panel": "Info Panel",
+          "rule": "Descending weight; 14 allergens emphasised. Natasha's Law (PPDS) requires name + full ingredients + emphasised allergens on direct-sale prepacked foods.",
+          "citation": "SI 2014/1855 Regs 5A, 6A"
+        },
+        {
+          "element": "Nutrition Declaration",
+          "panel": "Info Panel",
+          "rule": "7-item table per 100g/100ml",
+          "citation": "Assimilated 1169/2011 Art. 30"
+        },
+        {
+          "element": "FBO Name & Address",
+          "panel": "Any",
+          "rule": "GB: UK (GB or NI) FBO/importer address (or NI/EU until Mar 1, 2028). NI: NI or EU FBO/importer address.",
+          "citation": "GOV.UK Food Information Guidance"
+        },
+        {
+          "element": "Best Before / Use-by & Lot Mark",
+          "panel": "Any",
+          "rule": "Durability date + lot mark",
+          "citation": "Assimilated 1169/2011 Art. 9"
+        }
+      ],
+      "allergen_rules": {
+        "count": 14,
+        "exact_allergen_list": [
+          "Celery",
+          "Cereals containing gluten",
+          "Crustaceans",
+          "Eggs",
+          "Fish",
+          "Lupin",
+          "Milk",
+          "Molluscs",
+          "Mustard",
+          "Peanuts",
+          "Sesame",
+          "Soybeans",
+          "Sulphur dioxide and sulphites (>10 mg/kg or mg/L)",
+          "Tree nuts"
+        ],
+        "formatting_rules": "Must be emphasised in the ingredients list (bold, contrasting color, or underline). Applies to prepacked AND PPDS (Natasha's Law).",
+        "citation": "Assimilated 1169/2011 Art. 21; SI 2014/1855",
+        "source_url": "https://www.food.gov.uk/business-guidance/introduction-to-allergen-labelling-changes-ppds"
+      },
+      "nutrition_panel_rules": {
+        "required_nutrients": [
+          "Energy (kJ/kcal)",
+          "Fat",
+          "Saturates",
+          "Carbohydrate",
+          "Sugars",
+          "Protein",
+          "Salt"
+        ],
+        "basis": "Per 100 g / 100 ml",
+        "exemptions": "Largest surface <25 cm2 (unless claim made)",
+        "source_url": "https://www.gov.uk/food-labelling-and-packaging/food-labelling-what-you-must-show"
+      },
+      "font_size_and_legibility_rules": [
+        {
+          "element": "Mandatory text",
+          "condition": "Standard (>=80 cm2)",
+          "min_height_mm": "1.2 mm x-height",
+          "citation": "Assimilated 1169/2011 Art. 13(2)"
+        },
+        {
+          "element": "Mandatory text",
+          "condition": "Largest surface <80 cm2",
+          "min_height_mm": "0.9 mm x-height",
+          "citation": "Assimilated 1169/2011 Art. 13(3)"
+        },
+        {
+          "element": "'Not for EU' marking",
+          "condition": "Standard / <80 cm2",
+          "min_height_mm": ">=1.2 mm / >=0.9 mm x-height",
+          "citation": "NIRMS / Marking Regs"
+        },
+        {
+          "element": "Net Quantity",
+          "condition": "<=50g/5cl | >50-200g | >200g-1kg | >1kg",
+          "min_height_mm": "2 mm | 3 mm | 4 mm | 6 mm",
+          "citation": "SI 2006/659 Reg 8(1)(d)"
+        }
+      ],
+      "front_of_pack_and_symbols": {
+        "mandatory_fop": [
+          "'Not for EU' label on eligible retail goods moving GB->NI under NIRMS (Phase 3 effective Jul 1, 2025)"
+        ],
+        "voluntary_fop": [
+          "UK Traffic Light FOP (Green/Amber/Red lozenges for Energy, Fat, Saturates, Sugars, Salt + %RI)",
+          "OPRL Recycling labels (mandatory Defra recycling label deferred)"
+        ],
+        "source_url": "https://www.gov.uk/guidance/labelling-requirements-for-certain-products-moving-from-great-britain-to-retail-premises-in-northern-ireland-under-the-retail-movement-scheme"
+      },
+      "claims_and_prohibited_claims": {
+        "permitted": "Only claims authorised in the Great Britain NHC Register (updated May 19, 2026).",
+        "prohibited": [
+          "Unauthorised health/nutrition claims",
+          "HFSS volume-price promotions on-pack (transition ended Sept 30, 2026)"
+        ],
+        "source_url": "https://www.gov.uk/government/publications/great-britain-nutrition-and-health-claims-nhc-register"
+      },
+      "regulatory_updates_2024_2028": [
+        {
+          "effective_date": "2025-07-01",
+          "summary": "NIRMS Phase 3 'Not for EU' individual product labelling entered into force.",
+          "source_url": "https://www.gov.uk/guidance/labelling-requirements-for-certain-products-moving-from-great-britain-to-retail-premises-in-northern-ireland-under-the-retail-movement-scheme"
+        },
+        {
+          "effective_date": "2026-01-05",
+          "summary": "UK-wide HFSS pre-9pm TV and paid online advertising ban entered into force.",
+          "source_url": "https://www.gov.uk/government/collections/less-healthy-food-or-drink-advertising-and-promotions-restrictions"
+        },
+        {
+          "effective_date": "2026-09-30",
+          "summary": "End of on-pack HFSS volume-price promotion transition in England.",
+          "source_url": "https://www.gov.uk/government/publications/restricting-promotions-of-products-high-in-fat-sugar-or-salt-by-location-and-by-volume-price"
+        },
+        {
+          "effective_date": "2026-11-25",
+          "summary": "PackUK confirmed 2026/27 Green/Amber/Red modulated EPR packaging fees.",
+          "source_url": "https://www.gov.uk/government/news/confirmed-202627-epr-for-packaging-fees-now-available"
+        }
+      ],
+      "machine_checkable_validation_rules": [
+        {
+          "rule_id": "UK_01",
+          "jurisdiction_id": "UK_FSA_DEFRA",
+          "jurisdiction_name": "United Kingdom",
+          "category": "Language & Typography",
+          "severity": "CRITICAL",
+          "rule_title": "English Language & 1.2 mm x-Height",
+          "check_condition": "Check language and x-height of mandatory text",
+          "pass_criteria": "English mandatory text at >=1.2 mm x-height (>=0.9 mm if <80 cm2); Name, Net Qty, ABV in same field of vision",
+          "fail_reason": "Non-English text, <1.2 mm x-height, or split field of vision",
+          "legal_citation": "Assimilated 1169/2011 Arts. 13, 15",
+          "effective_date": "2020-12-31",
+          "source_url": "https://www.legislation.gov.uk/eur/2011/1169"
+        },
+        {
+          "rule_id": "UK_02",
+          "jurisdiction_id": "UK_FSA_DEFRA",
+          "jurisdiction_name": "United Kingdom",
+          "category": "Allergens & PPDS",
+          "severity": "CRITICAL",
+          "rule_title": "14 Allergens Emphasised + Natasha's Law (PPDS)",
+          "check_condition": "Check prepacked and PPDS labels",
+          "pass_criteria": "14 allergens emphasised in ingredients; PPDS foods show name + full ingredients + emphasised allergens on-pack",
+          "fail_reason": "Missing PPDS ingredients or unemphasised allergens",
+          "legal_citation": "SI 2014/1855 Regs 5A, 6A",
+          "effective_date": "2021-10-01",
+          "source_url": "https://www.food.gov.uk/business-guidance/introduction-to-allergen-labelling-changes-ppds"
+        },
+        {
+          "rule_id": "UK_03",
+          "jurisdiction_id": "UK_FSA_DEFRA",
+          "jurisdiction_name": "United Kingdom",
+          "category": "Windsor Framework",
+          "severity": "CRITICAL",
+          "rule_title": "'Not for EU' Label for GB->NI NIRMS Goods",
+          "check_condition": "Check if product moves GB->NI under NIRMS",
+          "pass_criteria": "'Not for EU' displayed clearly at >=1.2 mm x-height (>=0.9 mm if <80 cm2)",
+          "fail_reason": "Missing 'Not for EU' mark on NIRMS retail goods",
+          "legal_citation": "NIRMS Phase 3 / SI 2025/790",
+          "effective_date": "2025-07-01",
+          "source_url": "https://www.gov.uk/guidance/labelling-requirements-for-certain-products-moving-from-great-britain-to-retail-premises-in-northern-ireland-under-the-retail-movement-scheme"
+        },
+        {
+          "rule_id": "UK_04",
+          "jurisdiction_id": "UK_FSA_DEFRA",
+          "jurisdiction_name": "United Kingdom",
+          "category": "Claims & HFSS",
+          "severity": "MAJOR",
+          "rule_title": "GB NHC Register & HFSS Promo Ban",
+          "check_condition": "Check nutrition/health claims and on-pack promos",
+          "pass_criteria": "Claims match GB NHC Register; no HFSS volume-price promotions on-pack in England (transition ended Sept 30, 2026)",
+          "fail_reason": "Unauthorised claim or banned HFSS on-pack promo",
+          "legal_citation": "GB NHC Register; HFSS Regs 2021",
+          "effective_date": "2026-09-30",
+          "source_url": "https://www.gov.uk/government/publications/great-britain-nutrition-and-health-claims-nhc-register"
+        },
+        {
+          "rule_id": "UK_05",
+          "jurisdiction_id": "UK_FSA_DEFRA",
+          "jurisdiction_name": "United Kingdom",
+          "category": "EPR & FBO",
+          "severity": "MAJOR",
+          "rule_title": "UK FBO Address & RAM Packaging Recyclability",
+          "check_condition": "Check FBO address and packaging material",
+          "pass_criteria": "UK (GB or NI) FBO/importer address present; packaging assessed under PackUK RAM Green/Amber/Red",
+          "fail_reason": "Missing UK FBO address",
+          "legal_citation": "GOV.UK Food Labelling; PackUK EPR",
+          "effective_date": "2026-11-25",
+          "source_url": "https://www.gov.uk/government/news/confirmed-202627-epr-for-packaging-fees-now-available"
+        }
+      ]
+    },
+    {
+      "jurisdiction_id": "CA_HC_CFIA",
+      "country_region": "Canada",
+      "regulatory_authorities": [
+        {
+          "name": "Canadian Food Inspection Agency (CFIA)",
+          "url": "https://inspection.canada.ca/en/food-labels/labelling/industry/requirements-checklist"
+        },
+        {
+          "name": "Health Canada (Nutrition & FOP)",
+          "url": "https://www.canada.ca/en/health-canada/services/food-nutrition/nutrition-labelling/front-package/summary-amendments-gazette-nutrition-symbols-labelling.html"
+        }
+      ],
+      "governing_statutes": [
+        {
+          "title": "Food and Drug Regulations (FDR)",
+          "url": "https://inspection.canada.ca/en/food-labels/labelling/industry/list-ingredients-and-allergens"
+        },
+        {
+          "title": "Safe Food for Canadians Regulations (SFCR)",
+          "url": "https://inspection.canada.ca/en/food-labels/labelling/industry/legibility-and-location"
+        },
+        {
+          "title": "CFIA FOP Nutrition Symbol Notice (Jan 1, 2026)",
+          "url": "https://inspection.canada.ca/en/food-labels/labelling/nutrition-labelling-regulations"
+        }
+      ],
+      "language_requirements": {
+        "mandatory_languages": [
+          "English",
+          "French"
+        ],
+        "rule": "Bilingual (English AND French) mandatory for all core labeling elements (common name, net quantity, ingredients, allergens, NFt, FOP symbol, best before, claims). Responsible party name/address may be in either EN or FR.",
+        "citation": "SFCR 206(1); FDR B.01.012(2)",
+        "source_url": "https://inspection.canada.ca/en/food-labels/labelling/industry/bilingual-food-labelling"
+      },
+      "mandatory_elements": [
+        {
+          "element": "Common Name",
+          "panel": "PDP",
+          "rule": "Bilingual common name on PDP",
+          "citation": "FDR B.01.006(1); SFCR 218(1)(a)"
+        },
+        {
+          "element": "Net Quantity",
+          "panel": "PDP",
+          "rule": "Bilingual metric units (g/kg or mL/L), rounded to 3 figures (2 if <100)",
+          "citation": "SFCR 231, 233, 234"
+        },
+        {
+          "element": "FOP Nutrition Symbol",
+          "panel": "PDP (top 50% or right 50% if wide)",
+          "rule": "Mandatory 'High in / Élevé en' magnifying glass if >=15% DV (>=10% DV if RA<=30g/ml; >=30% DV main dishes) for sat fat, sugars, or sodium",
+          "citation": "FDR B.01.350-B.01.357"
+        },
+        {
+          "element": "List of Ingredients & Sugars Grouping",
+          "panel": "Info Panel",
+          "rule": "Bold 'Ingredients:'/'Ingrédients :'; all sugars-based ingredients grouped in parentheses after 'Sugars (...)'",
+          "citation": "FDR B.01.008.1-B.01.008.3"
+        },
+        {
+          "element": "Priority Allergens, Gluten & Sulphites",
+          "panel": "Info Panel",
+          "rule": "Declared in ingredients OR bold 'Contains:' statement. Allergen entries inside ingredient list MUST NOT be bolded.",
+          "citation": "FDR B.01.010.1, B.01.010.3(1)(c)"
+        },
+        {
+          "element": "Nutrition Facts Table (NFt)",
+          "panel": "Info Panel",
+          "rule": "Bilingual NFt with 5%/15% DV footnote",
+          "citation": "FDR B.01.401"
+        },
+        {
+          "element": "Best Before Date",
+          "panel": "Any (not solely bottom)",
+          "rule": "Mandatory if durable life <=90 days ('Best before' / 'Meilleur avant')",
+          "citation": "FDR B.01.007(1.1)(b)"
+        },
+        {
+          "element": "Lot Code",
+          "panel": "Any",
+          "rule": "Mandatory traceability lot code on consumer prepackaged foods",
+          "citation": "SFCR 92(2)"
+        },
+        {
+          "element": "Name & Principal Place of Business",
+          "panel": "Any (not solely bottom)",
+          "rule": "EN or FR name and address",
+          "citation": "FDR B.01.005; SFCR 218(1)(b)"
+        }
+      ],
+      "allergen_rules": {
+        "count": 11,
+        "exact_allergen_list": [
+          "Peanuts",
+          "Tree nuts (almonds, Brazil nuts, cashews, hazelnuts, macadamia nuts, pecans, pine nuts, pistachios, walnuts)",
+          "Sesame",
+          "Milk",
+          "Eggs",
+          "Fish",
+          "Crustaceans",
+          "Molluscs",
+          "Soy",
+          "Wheat or triticale",
+          "Mustard",
+          "Gluten sources (barley, oats, rye, triticale, wheat)",
+          "Added sulphites (>= 10 ppm)"
+        ],
+        "formatting_rules": "Bilingual declaration. 'Contains:' title must be BOLD; allergen words inside the ingredient list MUST NOT be bolded (opposite of EU/AU).",
+        "citation": "FDR B.01.010.1(2), B.01.010.3(1)(c)",
+        "source_url": "https://inspection.canada.ca/en/food-labels/labelling/industry/list-ingredients-and-allergens"
+      },
+      "nutrition_panel_rules": {
+        "required_nutrients": [
+          "Serving size",
+          "Calories",
+          "Fat",
+          "Saturated + Trans Fat",
+          "Cholesterol",
+          "Sodium",
+          "Carbohydrate",
+          "Fibre",
+          "Sugars",
+          "Protein",
+          "Potassium",
+          "Calcium",
+          "Iron"
+        ],
+        "basis": "Per serving + % DV with footnote '* 5% or less is a little, 15% or more is a lot'",
+        "exemptions": "FDR B.01.401(2)",
+        "source_url": "https://inspection.canada.ca/en/food-labels/labelling/industry/nutrition-labelling/nutrition-facts-table"
+      },
+      "font_size_and_legibility_rules": [
+        {
+          "element": "Net Quantity (Numerals)",
+          "condition": "PDS <= 32 cm2",
+          "min_height_mm": "1.6 mm",
+          "citation": "SFCR 229, Sched 6"
+        },
+        {
+          "element": "Net Quantity (Numerals)",
+          "condition": "PDS > 32 to <= 258 cm2",
+          "min_height_mm": "3.2 mm",
+          "citation": "SFCR 229, Sched 6"
+        },
+        {
+          "element": "Net Quantity (Numerals)",
+          "condition": "PDS > 258 to <= 645 cm2",
+          "min_height_mm": "6.4 mm",
+          "citation": "SFCR 229, Sched 6"
+        },
+        {
+          "element": "Net Quantity (Numerals)",
+          "condition": "PDS > 645 to <= 2580 cm2",
+          "min_height_mm": "9.5 mm",
+          "citation": "SFCR 229, Sched 6"
+        },
+        {
+          "element": "Net Quantity (Numerals)",
+          "condition": "PDS > 2580 cm2",
+          "min_height_mm": "12.7 mm",
+          "citation": "SFCR 229, Sched 6"
+        },
+        {
+          "element": "Common Name & Core Info",
+          "condition": "PDS >10 cm2 / <=10 cm2",
+          "min_height_mm": "1.6 mm / 0.8 mm",
+          "citation": "SFCR 208, 210"
+        },
+        {
+          "element": "Ingredients & Contains",
+          "condition": "Standard / if NFt >=8pt",
+          "min_height_mm": "1.1 mm (6 pt) / 1.4 mm (8 pt)",
+          "citation": "FDR B.01.008.1(1)(e)"
+        }
+      ],
+      "front_of_pack_and_symbols": {
+        "mandatory_fop": [
+          "Health Canada 'High in / Élevé en' magnifying glass symbol (mandatory Jan 1, 2026)"
+        ],
+        "thresholds": "General: >=15% DV | Small RA (<=30g/ml): >=10% DV | Main dishes (RA >=200g): >=30% DV for Saturated Fat, Sugars, or Sodium.",
+        "source_url": "https://inspection.canada.ca/en/food-labels/labelling/industry/nutrition-labelling/fop-nutrition-symbol"
+      },
+      "claims_and_prohibited_claims": {
+        "permitted": "Only prescribed nutrient content claims (FDR B.01.503) and authorized disease risk reduction claims (FDR B.01.603), all bilingual.",
+        "prohibited": [
+          "Implied nutrient claims (FDR B.01.502)",
+          "Nutrient content claims on PDP for sat fat, sugars, or sodium if food bears FOP 'High in' symbol for that nutrient"
+        ],
+        "source_url": "https://inspection.canada.ca/en/food-labels/labelling/industry/nutrient-content/making-claim"
+      },
+      "regulatory_updates_2024_2028": [
+        {
+          "effective_date": "2026-01-01",
+          "summary": "Mandatory full enforcement of FOP 'High in / Élevé en' nutrition symbol and Supplemented Foods (Div 29) — no enforcement discretion.",
+          "source_url": "https://inspection.canada.ca/en/food-labels/labelling/nutrition-labelling-regulations"
+        }
+      ],
+      "machine_checkable_validation_rules": [
+        {
+          "rule_id": "CA_01",
+          "jurisdiction_id": "CA_HC_CFIA",
+          "jurisdiction_name": "Canada",
+          "category": "Language",
+          "severity": "CRITICAL",
+          "rule_title": "Strict Bilingual (English & French) Mandate",
+          "check_condition": "Check all core elements for EN + FR",
+          "pass_criteria": "Common name, Net Qty, Ingredients, Allergens, NFt, FOP symbol, Best Before, Claims in BOTH English and French",
+          "fail_reason": "Missing French or English translation on core element",
+          "legal_citation": "SFCR 206(1); FDR B.01.012(2)",
+          "effective_date": "2019-01-15",
+          "source_url": "https://inspection.canada.ca/en/food-labels/labelling/industry/bilingual-food-labelling"
+        },
+        {
+          "rule_id": "CA_02",
+          "jurisdiction_id": "CA_HC_CFIA",
+          "jurisdiction_name": "Canada",
+          "category": "FOP Symbol",
+          "severity": "CRITICAL",
+          "rule_title": "Mandatory 'High in / Élevé en' FOP Symbol",
+          "check_condition": "Check Sat Fat, Sugars, Sodium vs 15%/10%/30% DV",
+          "pass_criteria": "Black-and-white magnifying glass on top 50% of PDP (right 50% if wide) if threshold met; mandatory Jan 1, 2026",
+          "fail_reason": "Missing triggered 'High in / Élevé en' FOP symbol",
+          "legal_citation": "FDR B.01.350-B.01.357",
+          "effective_date": "2026-01-01",
+          "source_url": "https://inspection.canada.ca/en/food-labels/labelling/nutrition-labelling-regulations"
+        },
+        {
+          "rule_id": "CA_03",
+          "jurisdiction_id": "CA_HC_CFIA",
+          "jurisdiction_name": "Canada",
+          "category": "Allergens",
+          "severity": "CRITICAL",
+          "rule_title": "Priority Allergens + NO Bold Inside Ingredients",
+          "check_condition": "Check allergen formatting in ingredients & Contains",
+          "pass_criteria": "All 11 priority allergens/gluten/sulphites>=10ppm declared; 'Contains:'/'Contient :' title BOLD; ingredients allergens NOT bolded",
+          "fail_reason": "Allergen words bolded inside ingredient list or missing allergen",
+          "legal_citation": "FDR B.01.010.1, B.01.010.3(1)(c)",
+          "effective_date": "2021-12-14",
+          "source_url": "https://inspection.canada.ca/en/food-labels/labelling/industry/list-ingredients-and-allergens"
+        },
+        {
+          "rule_id": "CA_04",
+          "jurisdiction_id": "CA_HC_CFIA",
+          "jurisdiction_name": "Canada",
+          "category": "Ingredients",
+          "severity": "CRITICAL",
+          "rule_title": "Mandatory 'Sugars (...)' Grouping",
+          "check_condition": "Check ingredient list for sugars-based ingredients",
+          "pass_criteria": "All sugars-based ingredients grouped in parentheses after 'Sugars (...)' / 'Sucres (...)' in descending combined weight",
+          "fail_reason": "Ungrouped sugar ingredients",
+          "legal_citation": "FDR B.01.008.3(1)-(2)",
+          "effective_date": "2021-12-14",
+          "source_url": "https://inspection.canada.ca/en/food-labels/labelling/industry/list-ingredients-and-allergens"
+        },
+        {
+          "rule_id": "CA_05",
+          "jurisdiction_id": "CA_HC_CFIA",
+          "jurisdiction_name": "Canada",
+          "category": "Metrology & Claims",
+          "severity": "CRITICAL",
+          "rule_title": "Metric Net Qty Tiers & FOP Claim Ban",
+          "check_condition": "Check Net Qty height and PDP claims",
+          "pass_criteria": "Metric Net Qty meets SFCR Sched 6 height (1.6 to 12.7 mm); no PDP nutrient claims for Sat Fat/Sugars/Sodium if FOP symbol present",
+          "fail_reason": "Undersized Net Qty or banned PDP claim alongside FOP symbol",
+          "legal_citation": "SFCR 229; FDR B.01.503(1.1)",
+          "effective_date": "2026-01-01",
+          "source_url": "https://inspection.canada.ca/en/food-labels/labelling/industry/legibility-and-location"
+        }
+      ]
+    },
+    {
+      "jurisdiction_id": "JP_CAA",
+      "country_region": "Japan",
+      "regulatory_authorities": [
+        {
+          "name": "Consumer Affairs Agency (CAA)",
+          "url": "https://www.caa.go.jp/policies/policy/food_labeling/food_sanitation/allergy/"
+        },
+        {
+          "name": "METI (Container & Packaging Recycling Marks)",
+          "url": "https://www.meti.go.jp/policy/recycle/main/admin_info/law/02/faq/faq1.html"
+        }
+      ],
+      "governing_statutes": [
+        {
+          "title": "Food Labeling Act (食品表示法) & Food Labeling Standards (食品表示基準)",
+          "url": "https://www.caa.go.jp/policies/policy/food_labeling/food_labeling_act/assets/food_labeling_cms201_261001_08.pdf"
+        },
+        {
+          "title": "CAA Allergy Handbook 2026",
+          "url": "https://www.caa.go.jp/policies/policy/food_labeling/food_sanitation/allergy/assets/food_labeling_cms204_260401_02.pdf"
+        },
+        {
+          "title": "CAA FFC 2024–2026 Overhaul Q&A",
+          "url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/movie_003/assets/food_labeling_cms206_241126_01.pdf"
+        }
+      ],
+      "language_requirements": {
+        "mandatory_languages": [
+          "Japanese"
+        ],
+        "rule": "All mandatory food labeling must be in Japanese.",
+        "citation": "Food Labeling Standards",
+        "source_url": "https://www.caa.go.jp/policies/policy/food_labeling/information/pamphlets/assets/food_labeling_cms201_261120_01.pdf"
+      },
+      "mandatory_elements": [
+        {
+          "element": "Unified Box (一括表示)",
+          "panel": "Info Panel (名称 & 内容量 may be on PDP)",
+          "rule": "Grouped bordered box: 名称 (Name), 原材料名 (Ingredients), 添加物 (Additives separated by /), 原料原産地名 (Origin of #1 raw ingredient for domestic foods), 内容量 (Net content), 賞味期限/消費期限 (Best-Before / Use-By), 保存方法 (Storage), 原産国名 (Country of Origin for imports), 食品関連事業者 (FBO name & address).",
+          "citation": "Food Labeling Standards Art. 3"
+        },
+        {
+          "element": "Nutrition Facts (栄養成分表示)",
+          "panel": "Info Panel",
+          "rule": "Mandatory 5 items in exact order: 熱量 (kcal), たんぱく質 (g), 脂質 (g), 炭水化物 (g), 食塩相当量 (Sodium as salt equivalent, g). Exempt if displayable area <=30 cm2.",
+          "citation": "Food Labeling Standards Art. 3"
+        },
+        {
+          "element": "Recycling Marks (識別表示)",
+          "panel": "Any",
+          "rule": "Mandatory プラ (Plastic), 紙 (Paper), PET, Steel/Aluminum can marks (>=6mm printed, >=8mm embossed)",
+          "citation": "Resource Effective Utilization Act"
+        }
+      ],
+      "allergen_rules": {
+        "count": "9 mandatory (特定原材料) + 20 recommended (特定原材料に準ずるもの)",
+        "exact_allergen_list": [
+          "MANDATORY (9): えび (shrimp), かに (crab), くるみ (walnut - mandatory Mar 31 2025), 小麦 (wheat), そば (buckwheat), 卵 (egg), 乳 (milk), 落花生 (peanut), カシューナッツ (cashew nut - added Apr 1 2026, transition to Mar 31 2028)",
+          "RECOMMENDED (20): アーモンド, あわび, いか, いくら, オレンジ, キウイフルーツ, 牛肉, ごま, さけ, さば, 大豆, 鶏肉, バナナ, ピスタチオ (added Apr 1 2026), 豚肉, マカダミアナッツ, もも, やまいも, りんご, ゼラチン"
+        ],
+        "formatting_rules": "Declare in parentheses after each ingredient (e.g., マヨネーズ（卵を含む）) or bulk at end （一部に〇〇を含む）. 'May contain' (入っているかもしれない) probability PAL statements are STRICTLY PROHIBITED.",
+        "citation": "Food Labeling Standards Appendix 14",
+        "source_url": "https://www.caa.go.jp/policies/policy/food_labeling/food_sanitation/allergy/"
+      },
+      "nutrition_panel_rules": {
+        "required_nutrients": [
+          "熱量 (Energy, kcal)",
+          "たんぱく質 (Protein, g)",
+          "脂質 (Fat, g)",
+          "炭水化物 (Carbohydrate, g)",
+          "食塩相当量 (Salt equivalent, g)"
+        ],
+        "basis": "Per 100 g / 100 ml or per serving",
+        "exemptions": "Displayable area <=30 cm2, alcoholic beverages, nutritionally negligible foods, qualifying small businesses",
+        "source_url": "https://www.caa.go.jp/policies/policy/food_labeling/meeting_materials/assets/food_labeling_cms206_20231101_03.pdf"
+      },
+      "font_size_and_legibility_rules": [
+        {
+          "element": "Unified Box & Mandatory Text",
+          "condition": "Displayable area > ~150 cm2",
+          "min_height": ">= 8 pt (JIS Z8305)",
+          "citation": "Food Labeling Standards Art. 8(1)(ix)"
+        },
+        {
+          "element": "Unified Box & Mandatory Text",
+          "condition": "Displayable area <= ~150 cm2",
+          "min_height": ">= 5.5 pt",
+          "citation": "Food Labeling Standards Art. 8(1)(ix)"
+        },
+        {
+          "element": "Micro-pack Exception",
+          "condition": "Displayable area <= ~30 cm2",
+          "min_height": "Nutrition Facts exempt; Name, Storage, Expiry, FBO, Allergens, L-phenylalanine CANNOT be omitted",
+          "citation": "CAA Guidelines"
+        },
+        {
+          "element": "Recycling Marks (プラ/紙)",
+          "condition": "Printed / Embossed",
+          "min_height": ">= 6.0 mm / >= 8.0 mm",
+          "citation": "METI Recycling Pamphlet"
+        }
+      ],
+      "front_of_pack_and_symbols": {
+        "mandatory_fop": [
+          "FFC (機能性表示食品) boxed label at TOP of PDP with notification number adjacent outside box (mandatory Sep 1, 2026)",
+          "Recycling Marks (プラ / 紙 / PET)"
+        ],
+        "source_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/movie_003/assets/food_labeling_cms206_241126_01.pdf"
+      },
+      "claims_and_prohibited_claims": {
+        "permitted": "Only 3 categories: FOSHU (トクホ - pre-approved), FNFC (栄養機能食品 - self-certified within limits), FFC (機能性表示食品 - notified to CAA with mandatory disclaimers).",
+        "prohibited": [
+          "Disease treatment/prevention claims",
+          "General body enhancement (e.g., 疲労回復, アンチエイジング)",
+          "Misleading 'additive-free / non-use' (無添加/不使用) claims under Art. 9"
+        ],
+        "source_url": "https://www.caa.go.jp/policies/policy/food_labeling/health_and_nutrition_labelling/"
+      },
+      "regulatory_updates_2024_2028": [
+        {
+          "effective_date": "2025-03-31",
+          "summary": "Walnut (くるみ) transition ended; 100% mandatory allergen.",
+          "source_url": "https://www.caa.go.jp/policies/policy/food_labeling/food_sanitation/allergy/"
+        },
+        {
+          "effective_date": "2026-04-01",
+          "summary": "Cashew nut (カシューナッツ) moved to mandatory 特定原材料 (transition until Mar 31, 2028); Pistachio added to recommended 20.",
+          "source_url": "https://www.caa.go.jp/policies/policy/food_labeling/food_sanitation/allergy/"
+        },
+        {
+          "effective_date": "2026-09-01",
+          "summary": "FFC overhaul: mandatory GMP for tablet/capsule natural extracts + '機能性表示食品' boxed at top of PDP.",
+          "source_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/movie_003/assets/food_labeling_cms206_241126_01.pdf"
+        }
+      ],
+      "machine_checkable_validation_rules": [
+        {
+          "rule_id": "JP_01",
+          "jurisdiction_id": "JP_CAA",
+          "jurisdiction_name": "Japan",
+          "category": "Layout & Typography",
+          "severity": "CRITICAL",
+          "rule_title": "Japanese Unified Box (一括表示) & 8 pt / 5.5 pt Font",
+          "check_condition": "Check bordered box, Japanese text, and font size",
+          "pass_criteria": "All mandatory items in Japanese Unified Box; >=8 pt (>150 cm2) or >=5.5 pt (<=150 cm2)",
+          "fail_reason": "Missing Japanese Unified Box or font <8 pt / 5.5 pt",
+          "legal_citation": "Food Labeling Standards Art. 3, 8",
+          "effective_date": "2015-04-01",
+          "source_url": "https://www.caa.go.jp/policies/policy/food_labeling/information/pamphlets/assets/food_labeling_cms201_261120_01.pdf"
+        },
+        {
+          "rule_id": "JP_02",
+          "jurisdiction_id": "JP_CAA",
+          "jurisdiction_name": "Japan",
+          "category": "Allergens",
+          "severity": "CRITICAL",
+          "rule_title": "9 Mandatory Allergens (incl. Walnut & Cashew) + No PAL",
+          "check_condition": "Scan ingredients for 9 mandatory allergens & PAL",
+          "pass_criteria": "Walnut mandatory (Mar 31, 2025); Cashew added as 9th mandatory (Apr 1, 2026, transition to Mar 31, 2028); 'May contain' (入っているかもしれない) PROHIBITED",
+          "fail_reason": "Missing walnut/mandatory allergen or prohibited 'may contain' PAL",
+          "legal_citation": "Food Labeling Standards App 14",
+          "effective_date": "2026-04-01",
+          "source_url": "https://www.caa.go.jp/policies/policy/food_labeling/food_sanitation/allergy/"
+        },
+        {
+          "rule_id": "JP_03",
+          "jurisdiction_id": "JP_CAA",
+          "jurisdiction_name": "Japan",
+          "category": "Origin",
+          "severity": "CRITICAL",
+          "rule_title": "Raw Ingredient Origin (原料原産地表示) for #1 Ingredient",
+          "check_condition": "Check domestically manufactured food #1 ingredient",
+          "pass_criteria": "Country of origin (e.g. 国産, アメリカ産) or manufacturing location (国内製造) declared for #1 raw ingredient",
+          "fail_reason": "Missing #1 raw ingredient origin on domestic processed food",
+          "legal_citation": "Food Labeling Standards Art. 3",
+          "effective_date": "2022-04-01",
+          "source_url": "https://www.caa.go.jp/policies/policy/local_cooperation/local_consumer_administration/advancedmodel/assets/cms_local201_220427_4-2.pdf"
+        },
+        {
+          "rule_id": "JP_04",
+          "jurisdiction_id": "JP_CAA",
+          "jurisdiction_name": "Japan",
+          "category": "Nutrition",
+          "severity": "CRITICAL",
+          "rule_title": "5-Item Nutrition Panel (Salt Equivalent 食塩相当量)",
+          "check_condition": "Check nutrition panel for 5 items",
+          "pass_criteria": "Lists 熱量, たんぱく質, 脂質, 炭水化物, 食塩相当量 in exact order (exempt <=30 cm2)",
+          "fail_reason": "Sodium listed without 食塩相当量 or wrong order",
+          "legal_citation": "Food Labeling Standards Art. 3",
+          "effective_date": "2020-04-01",
+          "source_url": "https://www.caa.go.jp/policies/policy/food_labeling/meeting_materials/assets/food_labeling_cms206_20231101_03.pdf"
+        },
+        {
+          "rule_id": "JP_05",
+          "jurisdiction_id": "JP_CAA",
+          "jurisdiction_name": "Japan",
+          "category": "FOP & Recycling",
+          "severity": "MAJOR",
+          "rule_title": "FFC Top-of-PDP Box & >=6mm Recycling Marks (プラ/紙)",
+          "check_condition": "Check FFC placement and recycling marks",
+          "pass_criteria": "FFC (機能性表示食品) boxed at top of PDP (eff. Sep 1, 2026); プラ/紙 marks >=6 mm printed (>=8 mm embossed)",
+          "fail_reason": "Misplaced FFC box or undersized/missing プラ/紙 marks",
+          "legal_citation": "CAA FFC 2026; METI Recycling",
+          "effective_date": "2026-09-01",
+          "source_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/movie_003/assets/food_labeling_cms206_241126_01.pdf"
+        }
+      ]
+    },
+    {
+      "jurisdiction_id": "BR_ANVISA_INMETRO",
+      "country_region": "Brazil",
+      "regulatory_authorities": [
+        {
+          "name": "ANVISA (Agência Nacional de Vigilância Sanitária)",
+          "url": "https://www.gov.br/anvisa/pt-br/assuntos/alimentos/rotulagem/rotulagem-nutricional"
+        },
+        {
+          "name": "INMETRO (Legal Metrology)",
+          "url": "https://www.gov.br/inmetro/pt-br/acesso-a-informacao/perguntas-frequentes/metrologia-legal/pre-medidos/qual-a-portaria-que-regulamenta-o-tamanho-de-letra-no-rotulo"
+        }
+      ],
+      "governing_statutes": [
+        {
+          "title": "ANVISA RDC nº 727/2022 (General Food Labeling & Allergens)",
+          "url": "https://www.saude.df.gov.br/documents/37101/0/Resolucao+da+Diretoria+Colegiada+-+RDC+n%C2%BA+727%2C+de+01-07-2022.pdf/711709f9-f94c-2185-f899-4970e0922c21?t=1746710121752"
+        },
+        {
+          "title": "ANVISA RDC nº 429/2020 & IN nº 75/2020 (Nutrition & FOP 'ALTO EM')",
+          "url": "https://www.saude.df.gov.br/documents/37101/0/Resolucao+da+Diretoria+Colegiada+-+RDC+n%C2%BA+429%2C+de+08-10-2020.pdf/1b690005-bfaa-c5d8-07f3-0b3d4746e655?t=1746710264703"
+        },
+        {
+          "title": "Law nº 10.674/2003 (Gluten Declaration)",
+          "url": "https://www.planalto.gov.br/ccivil_03/leis/2003/l10.674.htm"
+        },
+        {
+          "title": "INMETRO Portaria nº 249/2021 (Net Quantity & Font Heights)",
+          "url": "https://central.to.gov.br/download/397636"
+        }
+      ],
+      "language_requirements": {
+        "mandatory_languages": [
+          "Portuguese"
+        ],
+        "rule": "Mandatory Portuguese; imports may use an adhesive over-label translating all mandatory elements into Portuguese.",
+        "citation": "RDC nº 727/2022",
+        "source_url": "https://www.saude.df.gov.br/documents/37101/0/Resolucao+da+Diretoria+Colegiada+-+RDC+n%C2%BA+727%2C+de+01-07-2022.pdf/711709f9-f94c-2185-f899-4970e0922c21?t=1746710121752"
+      },
+      "mandatory_elements": [
+        {
+          "element": "Sales Denomination",
+          "panel": "PDP",
+          "rule": "Product name in Portuguese",
+          "citation": "RDC 727/2022"
+        },
+        {
+          "element": "Net Content",
+          "panel": "PDP (2x font height if off-PDP)",
+          "rule": "Metric units (g, kg, mL, L)",
+          "citation": "INMETRO Portaria 249/2021"
+        },
+        {
+          "element": "FOP 'ALTO EM' Magnifying Glass",
+          "panel": "Upper half of PDP",
+          "rule": "100% black on white, Arial Narrow, triggered by Added Sugars >=15g/100g (7.5g/100ml), Sat Fat >=6g/100g (3g/100ml), Sodium >=600mg/100g (300mg/100ml)",
+          "citation": "RDC 429/2020; IN 75/2020"
+        },
+        {
+          "element": "Ingredients List",
+          "panel": "Info Panel",
+          "rule": "Descending weight; 'Ingredientes:' or 'Ingr.:'; tartrazine INS 102 spelled out as 'tartrazina'",
+          "citation": "RDC 727/2022 Art. 12"
+        },
+        {
+          "element": "Allergens (18 classes)",
+          "panel": "Immediately below Ingredients",
+          "rule": "100% UPPERCASE, BOLD, high contrast: 'ALÉRGICOS: CONTÉM ...'",
+          "citation": "RDC 727/2022 Arts. 13-15"
+        },
+        {
+          "element": "Gluten & Lactose",
+          "panel": "Below Ingredients",
+          "rule": "'CONTÉM GLÚTEN' or 'NÃO CONTÉM GLÚTEN' (Law 10.674/2003); 'CONTÉM LACTOSE' if >100mg/100g/ml (RDC 727 Art. 18)",
+          "citation": "Law 10.674/2003; RDC 727/2022"
+        },
+        {
+          "element": "Nutrition Facts Table",
+          "panel": "Info Panel",
+          "rule": "100% black on white, per 100g/100ml AND per serving + %VD, incl. total & added sugars",
+          "citation": "RDC 429/2020; IN 75/2020"
+        },
+        {
+          "element": "Origin, CNPJ, Lot & Expiry",
+          "panel": "Info Panel",
+          "rule": "Manufacturer/importer name, address, CNPJ, country of origin, lot number, validade",
+          "citation": "RDC 727/2022"
+        }
+      ],
+      "allergen_rules": {
+        "count": 18,
+        "exact_allergen_list": [
+          "Trigo, centeio, cevada, aveia e suas estirpes hibridizadas (Wheat, rye, barley, oats)",
+          "Crustáceos (Crustaceans)",
+          "Ovos (Eggs)",
+          "Peixes (Fish)",
+          "Amendoim (Peanuts)",
+          "Soja (Soybeans)",
+          "Leites de todas as espécies de animais mamíferos (Mammalian milk)",
+          "Amêndoa (Almond)",
+          "Avelãs (Hazelnuts)",
+          "Castanha-de-caju (Cashew)",
+          "Castanha-do-brasil (Brazil nut)",
+          "Macadâmias (Macadamia)",
+          "Nozes (Walnuts)",
+          "Pecãs (Pecans)",
+          "Pistaches (Pistachios)",
+          "Pinoli (Pine nuts)",
+          "Castanhas (Chestnuts)",
+          "Látex natural (Natural latex)"
+        ],
+        "formatting_rules": "100% UPPERCASE, BOLD, high contrast, >=2 mm height (>=1 mm if PDP <=100 cm2), never smaller than ingredients font, placed immediately below ingredients.",
+        "citation": "RDC nº 727/2022 Anexo III & Arts. 13-15",
+        "source_url": "https://www.fenacelbra.com.br/rotulagem-de-alimentos"
+      },
+      "nutrition_panel_rules": {
+        "required_nutrients": [
+          "Valor energético (kcal)",
+          "Carboidratos (g)",
+          "Açúcares totais (g)",
+          "Açúcares adicionados (g)",
+          "Proteínas (g)",
+          "Gorduras totais (g)",
+          "Gorduras saturadas (g)",
+          "Gorduras trans (g)",
+          "Fibras alimentares (g)",
+          "Sódio (mg)"
+        ],
+        "basis": "Per 100 g / 100 ml AND per serving (porção) + %VD",
+        "exemptions": "IN nº 75/2020 Anexo XVI",
+        "source_url": "https://www.sindipi.com.br/uploads/repositorio/files/INSTRU%C3%87%C3%83O%20NORMATIVA%20N%C2%BA%2075%2C%20DE%208%20DE%20OUTUBRO%20DE%202020.pdf"
+      },
+      "font_size_and_legibility_rules": [
+        {
+          "element": "General Mandatory Text",
+          "condition": "Standard (PDP <10 cm2 exempt except name/brand)",
+          "min_height": ">= 1.0 mm",
+          "citation": "RDC 727/2022 Art. 7 § 4º"
+        },
+        {
+          "element": "Allergens, Lactose, Nova Fórmula",
+          "condition": "PDP >100 cm2 / <=100 cm2",
+          "min_height": ">= 2.0 mm / >= 1.0 mm",
+          "citation": "RDC 727/2022 Arts. 15, 18, 20"
+        },
+        {
+          "element": "Net Quantity (PDP)",
+          "condition": "<=50 g/ml | >50-200 | >200-1000 | >1000",
+          "min_height": "2 mm | 3 mm | 4 mm | 6 mm",
+          "citation": "INMETRO Portaria 249/2021"
+        },
+        {
+          "element": "Nutrition Table Title / Body",
+          "condition": "Info Panel",
+          "min_height": "8 pt bold uppercase / 6 pt body",
+          "citation": "IN nº 75/2020"
+        },
+        {
+          "element": "FOP 'ALTO EM'",
+          "condition": "PDP 35-100 cm2 / >100 cm2 (PDP <35 cm2 exempt)",
+          "min_height": "max 9 pt / 9-15 pt (Arial Narrow)",
+          "citation": "IN nº 75/2020 Anexo XVIII"
+        }
+      ],
+      "front_of_pack_and_symbols": {
+        "mandatory_fop": [
+          "'ALTO EM' Magnifying Glass (Added Sugars, Saturated Fat, Sodium) on upper half of PDP"
+        ],
+        "prohibited_fop": [
+          "Foreign FOP warning symbols (e.g., Chilean/Mexican octagons) strictly banned (RDC 429/2020 Art. 23)"
+        ],
+        "source_url": "https://www.gov.br/anvisa/pt-br/assuntos/alimentos/rotulagem/rotulagem-nutricional"
+      },
+      "claims_and_prohibited_claims": {
+        "permitted": "Voluntary nutrition claims per IN 75/2020 Anexos XIX-XXI; positive claims restricted if product triggers 'ALTO EM' for that nutrient.",
+        "prohibited": [
+          "Therapeutic/medicinal claims",
+          "Highlighting ingredients common to all similar products",
+          "Foreign FOP octagons",
+          "Unauthorized 'allergen-free' claims"
+        ],
+        "source_url": "https://www.saude.df.gov.br/documents/37101/0/Resolucao+da+Diretoria+Colegiada+-+RDC+n%C2%BA+429%2C+de+08-10-2020.pdf/1b690005-bfaa-c5d8-07f3-0b3d4746e655?t=1746710264703"
+      },
+      "regulatory_updates_2024_2028": [
+        {
+          "effective_date": "2024-10-09",
+          "summary": "Final compliance deadline for small/artisan producers and old packaging stock depletion (RDC 819/2023).",
+          "source_url": "https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa/2023/rotulagem-nutricional-definido-prazo-para-uso-de-embalagens-antigas"
+        },
+        {
+          "effective_date": "2025-10-09",
+          "summary": "100% full enforcement of RDC 429/2020 & IN 75/2020 across all categories including returnable beverages.",
+          "source_url": "https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa/2022/rotulagem-nutricional-novas-regras-entram-em-vigor-em-120-dias"
+        }
+      ],
+      "machine_checkable_validation_rules": [
+        {
+          "rule_id": "BR_01",
+          "jurisdiction_id": "BR_ANVISA_INMETRO",
+          "jurisdiction_name": "Brazil",
+          "category": "FOP Symbol",
+          "severity": "CRITICAL",
+          "rule_title": "Mandatory 'ALTO EM' Magnifying Glass on Upper PDP",
+          "check_condition": "Check Added Sugars (>=15g/7.5g), Sat Fat (>=6g/3g), Sodium (>=600mg/300mg)",
+          "pass_criteria": "100% black-on-white Arial Narrow magnifying glass on upper half of PDP; foreign octagons PROHIBITED",
+          "fail_reason": "Missing triggered 'ALTO EM' symbol or foreign octagon present",
+          "legal_citation": "RDC 429/2020; IN 75/2020",
+          "effective_date": "2025-10-09",
+          "source_url": "https://www.gov.br/anvisa/pt-br/assuntos/alimentos/rotulagem/rotulagem-nutricional"
+        },
+        {
+          "rule_id": "BR_02",
+          "jurisdiction_id": "BR_ANVISA_INMETRO",
+          "jurisdiction_name": "Brazil",
+          "category": "Allergens",
+          "severity": "CRITICAL",
+          "rule_title": "18 Allergen Classes in UPPERCASE BOLD Below Ingredients",
+          "check_condition": "Check ingredients & allergen block",
+          "pass_criteria": "'ALÉRGICOS: CONTÉM ...' in 100% UPPERCASE, BOLD, high contrast, >=2 mm (>=1 mm if PDP <=100 cm2) immediately below ingredients",
+          "fail_reason": "Lowercase/non-bold allergens or wrong placement",
+          "legal_citation": "RDC 727/2022 Arts. 13-15",
+          "effective_date": "2022-09-01",
+          "source_url": "https://www.fenacelbra.com.br/rotulagem-de-alimentos"
+        },
+        {
+          "rule_id": "BR_03",
+          "jurisdiction_id": "BR_ANVISA_INMETRO",
+          "jurisdiction_name": "Brazil",
+          "category": "Mandatory Warnings",
+          "severity": "CRITICAL",
+          "rule_title": "Gluten (Law 10.674) & Lactose (>100mg/100g)",
+          "check_condition": "Check for gluten and lactose declarations",
+          "pass_criteria": "'CONTÉM GLÚTEN' or 'NÃO CONTÉM GLÚTEN' present; 'CONTÉM LACTOSE' if >100 mg/100g/ml; tartrazine spelled 'tartrazina'",
+          "fail_reason": "Missing gluten/lactose declaration or INS 102 not spelled out",
+          "legal_citation": "Law 10.674/2003; RDC 727/2022",
+          "effective_date": "2022-09-01",
+          "source_url": "https://www.planalto.gov.br/ccivil_03/leis/2003/l10.674.htm"
+        },
+        {
+          "rule_id": "BR_04",
+          "jurisdiction_id": "BR_ANVISA_INMETRO",
+          "jurisdiction_name": "Brazil",
+          "category": "Nutrition & Metrology",
+          "severity": "CRITICAL",
+          "rule_title": "100% Black-on-White Nutrition Table & INMETRO Net Qty",
+          "check_condition": "Check nutrition table colors/font & Net Qty height",
+          "pass_criteria": "Black-on-white nutrition table (8pt title, 6pt body) per 100g/ml + serving + added sugars; Net Qty meets 2/3/4/6 mm tiers",
+          "fail_reason": "Colored nutrition table, missing added sugars, or undersized Net Qty",
+          "legal_citation": "IN 75/2020; INMETRO 249/2021",
+          "effective_date": "2025-10-09",
+          "source_url": "https://central.to.gov.br/download/397636"
+        }
+      ]
+    },
+    {
+      "jurisdiction_id": "SG_SFA_HPB",
+      "country_region": "Singapore",
+      "regulatory_authorities": [
+        {
+          "name": "Singapore Food Agency (SFA)",
+          "url": "https://www.sfa.gov.sg/regulatory-standards-frameworks-guidelines/food-labelling-packaging-guidelines/labelling-requirements-for-food"
+        },
+        {
+          "name": "Health Promotion Board (HPB) - Nutri-Grade & HCS",
+          "url": "https://www.hpb.gov.sg/healthy-living/food-and-beverage/nutri-grade/"
+        }
+      ],
+      "governing_statutes": [
+        {
+          "title": "Sale of Food Act 1973 & Food Regulations (Cap. 283, Rg 1, Part III)",
+          "url": "https://sso.agc.gov.sg/SL/SFA1973-RG1?ProvIds=P1III-"
+        },
+        {
+          "title": "Food Regulations 184A-184F (Nutri-Grade)",
+          "url": "https://sso.agc.gov.sg/SL/SFA1973-RG1?ProvIds=pr184A-,pr184B-,pr184C-,pr184D-,pr184E-,pr184F-"
+        },
+        {
+          "title": "Food (Amendment) Regulations 2025 (S 92/2025, effective Jan 30, 2026)",
+          "url": "https://www.sfa.gov.sg/news-publications/circulars-and-notices/circulars/2025/food--amendment--regulations-2025"
+        }
+      ],
+      "language_requirements": {
+        "mandatory_languages": [
+          "English"
+        ],
+        "rule": "All required particulars, statements, and words must be in English (Reg 5(2)); additional languages allowed if non-contradictory.",
+        "citation": "Food Regulations Reg 5(2), 5(5)",
+        "source_url": "https://sso.agc.gov.sg/SL/SFA1973-RG1?ProvIds=P1III-"
+      },
+      "mandatory_elements": [
+        {
+          "element": "Common Name / Description",
+          "panel": "PDP",
+          "rule": "True nature of food",
+          "citation": "Reg 5(4)(a)"
+        },
+        {
+          "element": "Nutri-Grade Mark (Beverages C & D)",
+          "panel": "FOP (principal field of vision)",
+          "rule": "Mandatory on FOP for Grade C (>5-10g sugar or >1.2-2.8g sat fat/100ml) and Grade D (>10g sugar or >2.8g sat fat/100ml); Grade D ads prohibited",
+          "citation": "Reg 184A-184F"
+        },
+        {
+          "element": "List of Ingredients",
+          "panel": "Info Panel",
+          "rule": "Preceded by explicit heading/title (wef Jan 30, 2026); descending weight; tartrazine named specifically",
+          "citation": "Reg 5(4)(b)-(c); S 92/2025"
+        },
+        {
+          "element": "8 Allergen Categories + Biotech Transfer",
+          "panel": "Info Panel",
+          "rule": "8 mandatory categories + allergens transferred via biotechnology (wef Jan 30, 2026)",
+          "citation": "Reg 5(4)(ea)-(eb)"
+        },
+        {
+          "element": "Nutrition Information Panel (NIP)",
+          "panel": "Info Panel",
+          "rule": "Mandatory when making nutrition/health claims AND on ALL prepacked Nutri-Grade beverages (must include Total Sugar & Saturated Fat)",
+          "citation": "Reg 8A, Reg 184C"
+        },
+        {
+          "element": "Net Quantity",
+          "panel": "Any",
+          "rule": "Weight/volume (drained weight if in liquid; exclude glaze on frozen)",
+          "citation": "Reg 5(4)(d)"
+        },
+        {
+          "element": "Lot / Batch Identification",
+          "panel": "Any",
+          "rule": "Mandatory factory & production lot mark (wef Jan 30, 2026)",
+          "citation": "Reg 5(4)(da); S 92/2025"
+        },
+        {
+          "element": "Importer / Manufacturer & Country of Origin",
+          "panel": "Info Panel",
+          "rule": "Local importer/manufacturer street address (no PO Box) + explicit statement naming Country of Origin (wef Jan 30, 2026)",
+          "citation": "Reg 5(4)(e)(iii); S 92/2025"
+        },
+        {
+          "element": "Date Marking (19 categories)",
+          "panel": "Any",
+          "rule": "Mandatory for 19 specified categories (>=3.0 mm letter height)",
+          "citation": "Reg 10 & Second Schedule"
+        }
+      ],
+      "allergen_rules": {
+        "count": 8,
+        "exact_allergen_list": [
+          "Cereals containing gluten (wheat, rye, barley, oats, spelt, hybridised strains)",
+          "Crustacea",
+          "Eggs",
+          "Fish",
+          "Peanuts and soybeans",
+          "Milk (including lactose)",
+          "Tree nuts",
+          "Sulphites (>= 10 mg/kg)"
+        ],
+        "formatting_rules": "Must be declared in ingredients or separate statement; carryover and biotechnology-transferred allergens (Reg 5(4)(eb)) must be declared. Aspartame requires 'PHENYLKETONURICS: CONTAINS PHENYLALANINE.'",
+        "citation": "Food Regulations Reg 5(4)(ea)-(eb), (f)",
+        "source_url": "https://sso.agc.gov.sg/SL/SFA1973-RG1?ProvIds=P1III-"
+      },
+      "nutrition_panel_rules": {
+        "required_nutrients": [
+          "Energy",
+          "Protein",
+          "Carbohydrate",
+          "Fat",
+          "Total Sugar (mandatory for Nutri-Grade)",
+          "Saturated Fat (mandatory for Nutri-Grade)"
+        ],
+        "basis": "Per 100 g / 100 ml and per serving",
+        "exemptions": "Total surface area <100 cm2 (with nutrient quantities stated), zero-calorie plain water/tea/coffee",
+        "source_url": "https://sso.agc.gov.sg/SL/SFA1973-RG1?ProvIds=pr184A-,pr184B-,pr184C-,pr184D-,pr184E-,pr184F-"
+      },
+      "font_size_and_legibility_rules": [
+        {
+          "element": "Date Marking",
+          "condition": "19 specified food categories",
+          "min_height_mm": ">= 3.0 mm",
+          "citation": "Reg 10(4)"
+        },
+        {
+          "element": "Irradiated Food Statement",
+          "condition": "All",
+          "min_height_mm": ">= 3.0 mm",
+          "citation": "Reg 38(2)(a)"
+        },
+        {
+          "element": "Recipe / Serving Suggestion",
+          "condition": "Accompanying illustration",
+          "min_height_mm": ">= 1.5 mm",
+          "citation": "Reg 9B(3)"
+        },
+        {
+          "element": "Small Pack Exemption",
+          "condition": "Largest side < 10 cm2",
+          "min_height_mm": "Ingredients/allergens/lot may move to website/QR (wef Jan 30, 2026)",
+          "citation": "Reg 6(4); S 92/2025"
+        }
+      ],
+      "front_of_pack_and_symbols": {
+        "mandatory_fop": [
+          "Nutri-Grade C or D mark on FOP of prepacked beverages (Grade A <=1g sugar & <=0.7g sat fat; B <=5g & <=1.2g; C <=10g & <=2.8g; D >10g or >2.8g per 100ml)"
+        ],
+        "voluntary_fop": [
+          "Healthier Choice Symbol (HCS) — administered by HPB"
+        ],
+        "source_url": "https://www.healthhub.sg/programmes/nutrition-hub/nutri-grade-mark"
+      },
+      "claims_and_prohibited_claims": {
+        "permitted": "Nutrition & health claims regulated by MOH/HPB (since May 2, 2024) meeting Food Regulations criteria; HCS requires HPB approval.",
+        "prohibited": [
+          "Advertising of Nutri-Grade D beverages (except point-of-sale)",
+          "Unapproved disease/therapeutic claims"
+        ],
+        "source_url": "https://www.hpb.gov.sg/healthy-living/food-and-beverage/nutri-grade/"
+      },
+      "regulatory_updates_2024_2028": [
+        {
+          "effective_date": "2026-01-30",
+          "summary": "Food (Amendment) Regulations 2025 (S 92/2025): mandatory ingredient heading, lot ID, biotech allergen transfer, explicit Country of Origin wording, and <10 cm2 digital exemption.",
+          "source_url": "https://www.sfa.gov.sg/news-publications/circulars-and-notices/circulars/2025/food--amendment--regulations-2025"
+        },
+        {
+          "effective_date": "2028-01-01",
+          "summary": "Nutri-Grade extension to prepacked salt, sauces, seasonings, instant noodles & cooking oil (SSSIO) postponed from mid-2027 to 2028 (HPB Oct 3, 2026 update).",
+          "source_url": "https://www.hpb.gov.sg/healthy-living/food-and-beverage/nutri-grade/"
+        }
+      ],
+      "machine_checkable_validation_rules": [
+        {
+          "rule_id": "SG_01",
+          "jurisdiction_id": "SG_SFA_HPB",
+          "jurisdiction_name": "Singapore",
+          "category": "FOP & Nutrition",
+          "severity": "CRITICAL",
+          "rule_title": "Mandatory Nutri-Grade C/D Mark & NIP on Beverages",
+          "check_condition": "Check beverage sugar & sat fat per 100ml",
+          "pass_criteria": "Grade C (>5-10g sugar or >1.2-2.8g sat fat) & Grade D (>10g or >2.8g) display FOP Nutri-Grade mark + NIP with Total Sugar & Sat Fat; Grade D ads banned",
+          "fail_reason": "Missing Nutri-Grade C/D mark or missing Sugar/Sat Fat in NIP",
+          "legal_citation": "Food Regs 184A-184F",
+          "effective_date": "2022-12-30",
+          "source_url": "https://sso.agc.gov.sg/SL/SFA1973-RG1?ProvIds=pr184A-,pr184B-,pr184C-,pr184D-,pr184E-,pr184F-"
+        },
+        {
+          "rule_id": "SG_02",
+          "jurisdiction_id": "SG_SFA_HPB",
+          "jurisdiction_name": "Singapore",
+          "category": "2026 Amendments",
+          "severity": "CRITICAL",
+          "rule_title": "Ingredient Heading, Lot ID & Explicit Origin (S 92/2025)",
+          "check_condition": "Check label for S 92/2025 elements (eff. Jan 30, 2026)",
+          "pass_criteria": "Ingredients preceded by explicit heading; Lot/Batch ID present; imported foods state explicit Country of Origin + local address (no PO Box); biotech allergens declared",
+          "fail_reason": "Missing ingredient heading, lot ID, or explicit origin wording",
+          "legal_citation": "Food (Amendment) Regs 2025",
+          "effective_date": "2026-01-30",
+          "source_url": "https://www.sfa.gov.sg/news-publications/circulars-and-notices/circulars/2025/food--amendment--regulations-2025"
+        },
+        {
+          "rule_id": "SG_03",
+          "jurisdiction_id": "SG_SFA_HPB",
+          "jurisdiction_name": "Singapore",
+          "category": "Allergens & Dates",
+          "severity": "CRITICAL",
+          "rule_title": "8 Allergen Categories, Aspartame & >=3mm Dates",
+          "check_condition": "Check allergens, aspartame, and 19 date-marked categories",
+          "pass_criteria": "All 8 allergen categories + carryover declared; aspartame warning present; date mark >=3.0 mm height",
+          "fail_reason": "Undeclared allergen or date mark <3.0 mm",
+          "legal_citation": "Food Regs 5(4), 10(4)",
+          "effective_date": "2026-01-30",
+          "source_url": "https://sso.agc.gov.sg/SL/SFA1973-RG1?ProvIds=P1III-"
+        },
+        {
+          "rule_id": "SG_04",
+          "jurisdiction_id": "SG_SFA_HPB",
+          "jurisdiction_name": "Singapore",
+          "category": "Future 2028",
+          "severity": "ADVISORY",
+          "rule_title": "Nutri-Grade SSSIO Extension (Postponed to 2028)",
+          "check_condition": "Check if product is prepacked salt, sauce, seasoning, instant noodle, or cooking oil",
+          "pass_criteria": "Prepare for sub-category A-D Nutri-Grade C/D FOP labeling in 2028 (postponed from mid-2027 per Oct 3, 2026 HPB update)",
+          "fail_reason": "Advisory only for 2028 SSSIO readiness",
+          "legal_citation": "HPB Oct 3, 2026 Update",
+          "effective_date": "2028-01-01",
+          "source_url": "https://www.hpb.gov.sg/healthy-living/food-and-beverage/nutri-grade/"
+        }
+      ]
+    },
+    {
+      "jurisdiction_id": "CN_SAMR_NHC",
+      "country_region": "China",
+      "regulatory_authorities": [
+        {
+          "name": "State Administration for Market Regulation (SAMR)",
+          "url": "https://www.moj.gov.cn/pub/sfbgw/flfggz/flfggzbmgz/202511/t20251106_527628.html"
+        },
+        {
+          "name": "National Health Commission (NHC)",
+          "url": "https://www.nhc.gov.cn/sps/c100087/202509/bc824a504ec34c27883da73f14c20d44.shtml"
+        }
+      ],
+      "governing_statutes": [
+        {
+          "title": "Food Safety Law of the PRC (2025 Amendment, effective Dec 1, 2025)",
+          "url": "http://scjd.siping.gov.cn/zwxx/zcfg/202511/t20251110_752582.html"
+        },
+        {
+          "title": "GB 7718-2025 (General Standard for Labeling of Prepackaged Foods, eff. Mar 16, 2027)",
+          "url": "https://www.nhc.gov.cn/sps/c100087/202509/bc824a504ec34c27883da73f14c20d44.shtml"
+        },
+        {
+          "title": "GB 28050-2025 (Nutrition Labeling, eff. Mar 16, 2027)",
+          "url": "https://www.nhc.gov.cn/sps/c100087/202509/470fa4ff5de14dd38619223cce9da4e7.shtml"
+        },
+        {
+          "title": "SAMR Order No. 100 (Measures for Supervision of Food Labeling, eff. Mar 16, 2027)",
+          "url": "https://www.moj.gov.cn/pub/sfbgw/flfggz/flfggzbmgz/202511/t20251106_527628.html"
+        },
+        {
+          "title": "SAMR Order No. 70 (Quantitative Packaging Net Content)",
+          "url": "https://scjgj.gz.gov.cn/zwdt/tzgg/content/post_8983749.html"
+        }
+      ],
+      "language_requirements": {
+        "mandatory_languages": [
+          "Standard Simplified Chinese (《通用规范汉字表》)"
+        ],
+        "rule": "Mandatory Standard Simplified Chinese (excludes Traditional Chinese). Foreign text/Pinyin/Traditional Chinese allowed ONLY with 1:1 correspondence and font height <= Simplified Chinese (trademarks/URLs/foreign FBO names exempt).",
+        "citation": "GB 7718-2025 Q&A #10, #45",
+        "source_url": "https://www.nhc.gov.cn/sps/c100087/202509/bc824a504ec34c27883da73f14c20d44.shtml"
+      },
+      "mandatory_elements": [
+        {
+          "element": "True Attribute Food Name (真实属性名称)",
+          "panel": "PDP",
+          "rule": "Cannot obscure category via smaller font/low contrast (e.g. '饮料' in '橙汁饮料')",
+          "citation": "GB 7718-2025"
+        },
+        {
+          "element": "Net Content (净含量)",
+          "panel": "Same PDP as Food Name",
+          "rule": "Number + legal SI unit",
+          "citation": "SAMR Order No. 70"
+        },
+        {
+          "element": "Ingredients List",
+          "panel": "Info Panel",
+          "rule": "Descending weight; additives by GB 2760 generic name",
+          "citation": "GB 7718-2025"
+        },
+        {
+          "element": "8 Mandatory Allergens",
+          "panel": "Ingredients / Adjacent Prompt",
+          "rule": "Bold/underline in ingredients OR separate prompt '致敏物质提示：...' (mandatory under GB 7718-2025)",
+          "citation": "GB 7718-2025 Q&A #38-39"
+        },
+        {
+          "element": "Dual-Date Format (生产日期 & 保质期到期日)",
+          "panel": "PDP independent area (or PDP pointer)",
+          "rule": "YYYY-MM-DD in independent high-contrast area (black on white)",
+          "citation": "GB 7718-2025; Order No. 100"
+        },
+        {
+          "element": "Producer / Importer & SC License",
+          "panel": "Info Panel",
+          "rule": "Domestic: SC + 14 digits + name/address/contact. Import: Country of origin + GACC reg no. + domestic importer/agent",
+          "citation": "Order No. 100; NHC Q&A #47-49"
+        },
+        {
+          "element": "Nutrition Facts Table ('1+4' -> '1+6')",
+          "panel": "Info Panel",
+          "rule": "GB 28050-2025 adds Saturated Fat & Sugars + mandatory youth prompt '儿童青少年应避免过量摄入盐油糖' below table",
+          "citation": "GB 28050-2025 Q&A #2, #8, #12"
+        }
+      ],
+      "allergen_rules": {
+        "count": 8,
+        "exact_allergen_list": [
+          "Gluten-containing cereals & products (wheat, rye, barley, oats, spelt, hybridized strains)",
+          "Crustaceans & products",
+          "Fish & products",
+          "Eggs & products",
+          "Peanuts & products",
+          "Soybeans & products",
+          "Milk & dairy products (incl. lactose)",
+          "Tree nuts & nut products"
+        ],
+        "formatting_rules": "Mandatory under GB 7718-2025: highlight via bold or underline in ingredients list OR declare in adjacent prompt ('致敏物质提示：...').",
+        "citation": "GB 7718-2025 Q&A #38-39",
+        "source_url": "https://www.nhc.gov.cn/sps/c100087/202509/bc824a504ec34c27883da73f14c20d44.shtml"
+      },
+      "nutrition_panel_rules": {
+        "required_nutrients": [
+          "能量 (Energy, kJ)",
+          "蛋白质 (Protein, g)",
+          "脂肪 (Fat, g)",
+          "饱和脂肪/脂肪酸 (Saturated Fat - mandatory Mar 16, 2027)",
+          "碳水化合物 (Carbohydrate, g)",
+          "糖 (Sugars - mandatory Mar 16, 2027)",
+          "钠 (Sodium, mg)"
+        ],
+        "basis": "Per 100 g / 100 ml or per serving + %NRV, plus mandatory prompt '儿童青少年应避免过量摄入盐油糖'",
+        "exemptions": "Max surface area <=40 cm2 unless nutrition claims made (GB 28050-2025 Q&A #60)",
+        "source_url": "https://www.nhc.gov.cn/sps/c100087/202509/470fa4ff5de14dd38619223cce9da4e7.shtml"
+      },
+      "font_size_and_legibility_rules": [
+        {
+          "element": "General Mandatory Text",
+          "condition": "2011: >35cm2 | 2027: <=150 / >150-400 / >400 cm2",
+          "min_height_mm": "1.8 mm | 1.8 / 2.0 / 2.5 mm (H:W <=3:1)",
+          "citation": "GB 7718-2011 / Order No. 100"
+        },
+        {
+          "element": "Production & Expiry Dates",
+          "condition": "2027 Order No. 100: >=35 cm2 / <35 cm2",
+          "min_height_mm": ">= 3.0 mm / >= 2.0 mm",
+          "citation": "SAMR Order No. 100"
+        },
+        {
+          "element": "Net Content (Qn)",
+          "condition": "<=50 | >50-200 | >200-1000 | >1000 g/ml",
+          "min_height_mm": "2 mm | 3 mm | 4 mm | 6 mm",
+          "citation": "SAMR Order No. 70 Annex 2"
+        },
+        {
+          "element": "Micro-Pack Exemption",
+          "condition": "Max surface <= 20 cm2",
+          "min_height_mm": "Only name, net content, FBO/contact, dates required",
+          "citation": "GB 7718-2025 Q&A #50"
+        }
+      ],
+      "front_of_pack_and_symbols": {
+        "voluntary_fop": [
+          "Digital Label (数字标签) QR code with '数字标签' text adjacent (zero pop-ups/ads; NHC & SAMR 2025 No. 5)"
+        ],
+        "mandatory_warnings": [
+          "'儿童青少年应避免过量摄入盐油糖' below Nutrition Table (GB 28050-2025)",
+          "'图案仅供口味参考' near flavoring-only food imagery (GB 7718-2025 Q&A #35)"
+        ],
+        "source_url": "https://hunan.gov.cn/zqt/zcsd/202509/t20250908_33798203.html"
+      },
+      "claims_and_prohibited_claims": {
+        "permitted": "GB 28050 nutrient claims; '无/不含' (free) ONLY if final content is 0/meets standard and is not an additive/contaminant.",
+        "prohibited": [
+          "'零添加' / '0添加' / '不添加' / '无添加' / '不使用' (Zero-additive claims strictly BANNED Mar 16, 2027 with NO sell-through grace period)",
+          "Disease/health claims on non-health foods",
+          "'特供' / '专供' / '内供'",
+          "Unsupported '适合未成年人食用' / '儿童专用'"
+        ],
+        "source_url": "https://amr.wuhu.gov.cn/xwdt/tzgg/8955036.html"
+      },
+      "regulatory_updates_2024_2028": [
+        {
+          "effective_date": "2025-12-01",
+          "summary": "Amended Food Safety Law (2025) took effect.",
+          "source_url": "http://scjd.siping.gov.cn/zwxx/zcfg/202511/t20251110_752582.html"
+        },
+        {
+          "effective_date": "2027-03-16",
+          "summary": "Simultaneous enforcement of GB 7718-2025, GB 28050-2025 ('1+6' nutrition + youth prompt), and SAMR Order No. 100. Products with '零添加' claims have ZERO sell-through grace period.",
+          "source_url": "https://amr.wuhu.gov.cn/xwdt/tzgg/8955036.html"
+        }
+      ],
+      "machine_checkable_validation_rules": [
+        {
+          "rule_id": "CN_01",
+          "jurisdiction_id": "CN_SAMR_NHC",
+          "jurisdiction_name": "China",
+          "category": "Language",
+          "severity": "CRITICAL",
+          "rule_title": "Standard Simplified Chinese & 1:1 Foreign Text Cap",
+          "check_condition": "Check Chinese script and any foreign text",
+          "pass_criteria": "Standard Simplified Chinese (no Traditional-only); foreign text/Pinyin height <= Simplified Chinese with 1:1 correspondence",
+          "fail_reason": "Traditional Chinese used or foreign font larger than Simplified Chinese",
+          "legal_citation": "GB 7718-2025 Q&A #10, #45",
+          "effective_date": "2027-03-16",
+          "source_url": "https://www.nhc.gov.cn/sps/c100087/202509/bc824a504ec34c27883da73f14c20d44.shtml"
+        },
+        {
+          "rule_id": "CN_02",
+          "jurisdiction_id": "CN_SAMR_NHC",
+          "jurisdiction_name": "China",
+          "category": "Claims",
+          "severity": "CRITICAL",
+          "rule_title": "Strict Ban on '零添加' / Zero-Additive Claims (No Grace Period)",
+          "check_condition": "Scan all text for 零添加, 0添加, 不添加, 无添加, 不使用",
+          "pass_criteria": "Zero-additive claims completely absent (banned Mar 16, 2027 with ZERO sell-through grace period); flavoring-only imagery includes '图案仅供口味参考'",
+          "fail_reason": "Prohibited '零添加'/zero-additive claim detected",
+          "legal_citation": "GB 7718-2025; Order No. 100",
+          "effective_date": "2027-03-16",
+          "source_url": "https://amr.wuhu.gov.cn/xwdt/tzgg/8955036.html"
+        },
+        {
+          "rule_id": "CN_03",
+          "jurisdiction_id": "CN_SAMR_NHC",
+          "jurisdiction_name": "China",
+          "category": "Nutrition",
+          "severity": "CRITICAL",
+          "rule_title": "'1+6' Nutrition Table & Mandatory Youth Prompt",
+          "check_condition": "Check nutrition table rows and footer",
+          "pass_criteria": "GB 28050-2025 adds Saturated Fat & Sugars + mandatory prompt '儿童青少年应避免过量摄入盐油糖' below table",
+          "fail_reason": "Missing Sat Fat/Sugars or missing youth salt/oil/sugar prompt",
+          "legal_citation": "GB 28050-2025 Q&A #2, #8, #12",
+          "effective_date": "2027-03-16",
+          "source_url": "https://www.nhc.gov.cn/sps/c100087/202509/470fa4ff5de14dd38619223cce9da4e7.shtml"
+        },
+        {
+          "rule_id": "CN_04",
+          "jurisdiction_id": "CN_SAMR_NHC",
+          "jurisdiction_name": "China",
+          "category": "Dates & Typography",
+          "severity": "CRITICAL",
+          "rule_title": "Dual YYYY-MM-DD Dates (>=3mm) & Order No. 100 Font Tiers",
+          "check_condition": "Check Production + Expiry date area and font heights",
+          "pass_criteria": "Both Production Date & Expiry Date in YYYY-MM-DD in independent high-contrast area (>=3.0 mm if >=35 cm2); general text 1.8/2.0/2.5 mm",
+          "fail_reason": "Missing dual dates, <3.0 mm date font, or <1.8/2.0/2.5 mm text",
+          "legal_citation": "SAMR Order No. 100",
+          "effective_date": "2027-03-16",
+          "source_url": "https://www.moj.gov.cn/pub/sfbgw/flfggz/flfggzbmgz/202511/t20251106_527628.html"
+        },
+        {
+          "rule_id": "CN_05",
+          "jurisdiction_id": "CN_SAMR_NHC",
+          "jurisdiction_name": "China",
+          "category": "Allergens & Traceability",
+          "severity": "CRITICAL",
+          "rule_title": "8 Mandatory Allergens & SC / GACC Registration",
+          "check_condition": "Check allergens and domestic/import IDs",
+          "pass_criteria": "8 mandatory allergens bold/underlined in ingredients or '致敏物质提示：...'; domestic SC+14 digits OR import GACC reg no. + origin + importer",
+          "fail_reason": "Missing mandatory allergen highlight or missing SC/GACC number",
+          "legal_citation": "GB 7718-2025 Q&A #38-39, #47-49",
+          "effective_date": "2027-03-16",
+          "source_url": "https://www.nhc.gov.cn/sps/c100087/202509/bc824a504ec34c27883da73f14c20d44.shtml"
+        }
+      ]
+    }
+  ]
+}

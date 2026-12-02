@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240">
+  <defs>
+    <radialGradient id="chipGlow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#FDE047" />
+      <stop offset="55%" stop-color="#F97316" />
+      <stop offset="100%" stop-color="#C2410C" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="chipGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FEF08A" />
+      <stop offset="50%" stop-color="#FACC15" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+    <linearGradient id="chipCrisp" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#EA580C" />
+      <stop offset="60%" stop-color="#FBBF24" />
+      <stop offset="100%" stop-color="#FEF9C3" />
+    </linearGradient>
+  </defs>
+  <circle cx="160" cy="120" r="105" fill="url(#chipGlow)" opacity="0.35" />
+  <ellipse cx="160" cy="188" rx="88" ry="18" fill="#450A0A" opacity="0.45" />
+  <path d="M92 142 C72 110, 96 72, 138 78 C176 84, 184 126, 152 148 C126 165, 105 162, 92 142 Z" fill="url(#chipGold)" stroke="#9A3412" stroke-width="2" />
+  <path d="M138 118 C142 82, 188 64, 224 88 C252 108, 240 152, 198 158 C162 162, 134 146, 138 118 Z" fill="url(#chipCrisp)" stroke="#9A3412" stroke-width="2" />
+  <path d="M108 160 C118 124, 168 114, 198 136 C222 154, 204 186, 162 186 C126 186, 100 180, 108 160 Z" fill="url(#chipGold)" stroke="#7C2D12" stroke-width="2" />
+  <g stroke="#B45309" stroke-width="2" opacity="0.38" fill="none">
+    <path d="M102 104 Q128 96 154 110" />
+    <path d="M98 118 Q128 110 156 124" />
+    <path d="M158 102 Q192 94 222 110" />
+    <path d="M152 118 Q188 112 222 126" />
+    <path d="M122 152 Q156 144 190 154" />
+    <path d="M118 166 Q156 158 188 168" />
+  </g>
+  <g fill="#DC2626" opacity="0.88">
+    <circle cx="122" cy="108" r="2.6" />
+    <circle cx="178" cy="104" r="3" />
+    <circle cx="204" cy="128" r="2.4" />
+    <circle cx="146" cy="154" r="2.8" />
+    <circle cx="174" cy="168" r="2.2" />
+    <circle cx="112" cy="134" r="2.1" />
+  </g>
+  <g fill="#15803D" opacity="0.85">
+    <circle cx="136" cy="122" r="2" />
+    <circle cx="192" cy="112" r="2.2" />
+    <circle cx="162" cy="146" r="2" />
+    <circle cx="132" cy="166" r="2.3" />
+  </g>
+  <path d="M236 62 C246 48, 268 46, 272 58 C264 68, 250 72, 236 62 Z" fill="#16A34A" />
+  <path d="M52 84 C44 68, 60 52, 74 62 C72 76, 62 84, 52 84 Z" fill="#EF4444" />
+</svg>

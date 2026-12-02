@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240">
+  <defs>
+    <linearGradient id="milkSplash" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E0F2FE" />
+    </linearGradient>
+    <linearGradient id="oatGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+  </defs>
+  <circle cx="160" cy="120" r="96" fill="#0284C7" opacity="0.1" />
+  <path d="M84 152 C74 114, 108 86, 134 102 C148 74, 186 72, 198 102 C226 90, 252 122, 232 156 C216 184, 100 186, 84 152 Z" fill="url(#milkSplash)" stroke="#BAE6FD" stroke-width="2" />
+  <circle cx="88" cy="86" r="9" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="1.5" />
+  <circle cx="236" cy="92" r="7" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="1.5" />
+  <circle cx="248" cy="116" r="4" fill="#FFFFFF" />
+  <g transform="translate(115, 76) rotate(-18)">
+    <line x1="20" y1="110" x2="20" y2="10" stroke="#B45309" stroke-width="2.5" stroke-linecap="round" />
+    <ellipse cx="12" cy="30" rx="8" ry="15" transform="rotate(-24 12 30)" fill="url(#oatGold)" stroke="#92400E" stroke-width="1.2" />
+    <ellipse cx="28" cy="36" rx="8" ry="15" transform="rotate(24 28 36)" fill="url(#oatGold)" stroke="#92400E" stroke-width="1.2" />
+    <ellipse cx="12" cy="54" rx="8" ry="15" transform="rotate(-24 12 54)" fill="url(#oatGold)" stroke="#92400E" stroke-width="1.2" />
+    <ellipse cx="28" cy="60" rx="8" ry="15" transform="rotate(24 28 60)" fill="url(#oatGold)" stroke="#92400E" stroke-width="1.2" />
+    <ellipse cx="20" cy="14" rx="7" ry="13" fill="url(#oatGold)" stroke="#92400E" stroke-width="1.2" />
+  </g>
+  <g transform="translate(158, 86) rotate(16)">
+    <line x1="20" y1="100" x2="20" y2="12" stroke="#B45309" stroke-width="2.5" stroke-linecap="round" />
+    <ellipse cx="12" cy="34" rx="7.5" ry="14" transform="rotate(-24 12 34)" fill="url(#oatGold)" stroke="#92400E" stroke-width="1.2" />
+    <ellipse cx="28" cy="40" rx="7.5" ry="14" transform="rotate(24 28 40)" fill="url(#oatGold)" stroke="#92400E" stroke-width="1.2" />
+    <ellipse cx="12" cy="58" rx="7.5" ry="14" transform="rotate(-24 12 58)" fill="url(#oatGold)" stroke="#92400E" stroke-width="1.2" />
+    <ellipse cx="28" cy="64" rx="7.5" ry="14" transform="rotate(24 28 64)" fill="url(#oatGold)" stroke="#92400E" stroke-width="1.2" />
+  </g>
+</svg>

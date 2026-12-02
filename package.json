@@ -1,0 +1,10 @@
+{
+  "name": "everly-studio-vanilla",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test js/engine/*.test.js js/engine/regulations/*.test.js",
+    "serve": "npx --yes serve . -l 3000"
+  }
+}
