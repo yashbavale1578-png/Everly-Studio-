@@ -279,6 +279,8 @@ export const store = {
     pricingCurrency: "USD",
     pricingSeats: 1,
     pricingOpenFaq: 0,
+    aboutGalleryFilter: "all",
+    aboutWorkflowStep: 0,
     authMode: "signin",
     loginSubView: "credentials",
     collageSkuIndex: 0,

@@ -807,6 +807,443 @@ function renderPricingPage(state) {
   `;
 }
 
+function renderAboutPage(state) {
+  const filter = state.aboutGalleryFilter || "all";
+  const stepIdx = Math.max(0, Math.min(3, Number(state.aboutWorkflowStep) || 0));
+
+  const GALLERY_ITEMS = [
+    {
+      id: "flatlay",
+      cat: "craft",
+      catLabel: "STUDIO CRAFT",
+      span: "wide",
+      src: "/assets/about/packaging-flatlay.jpg",
+      title: "Tactile Material Systems",
+      caption: "Matte pouches, oat milk cartons, embossed tins, and amber glass bottles — designed with real substrate margins from day one.",
+      meta: "3mm Bleed · 4mm Safe Zone · CMYK Ready"
+    },
+    {
+      id: "prepress",
+      cat: "prepress",
+      catLabel: "PRE-PRESS PROOFING",
+      span: "std",
+      src: "/assets/about/press-proof.jpg",
+      title: "Loupe-Grade Pre-Flight",
+      caption: "Inspect CMYK ink coverage, halftone balance, and hairline registration marks before artwork ever reaches offset or flexo plates.",
+      meta: "Up to 600 DPI · Total Area Coverage Check"
+    },
+    {
+      id: "dieline",
+      cat: "craft",
+      catLabel: "MILLIMETER PRECISION",
+      span: "std",
+      src: "/assets/about/design-craft.jpg",
+      title: "Measured in Millimeters",
+      caption: "Packaging lives in the physical world. Every fold line, principal display panel (cm²), and statutory x-height is computed in real mm.",
+      meta: "mm / cm / in / px · Live Rulers & Guides"
+    },
+    {
+      id: "shelf",
+      cat: "retail",
+      catLabel: "RETAIL SHELF IMPACT",
+      span: "wide",
+      src: "/assets/about/retail-shelf.jpg",
+      title: "Built to Win the Aisle",
+      caption: "Cohesive brand architecture across granola boxes, botanical tonics, matcha tins, and spice jars — compliant without sacrificing shelf presence.",
+      meta: "22 Packaging Fonts · 6 Curated Pairings"
+    },
+    {
+      id: "markets",
+      cat: "markets",
+      catLabel: "10 GLOBAL MARKETS",
+      span: "wide",
+      src: "/assets/about/global-markets.jpg",
+      title: "One Label, Ten Jurisdictions",
+      caption: "Switch seamlessly between FSSAI, U.S. FDA, EU LMIV, UK FSA, CFIA, FSANZ, Japan CAA, ANVISA, Singapore SFA, and China SAMR.",
+      meta: "10 Deterministic Statutory Rulebooks"
+    },
+    {
+      id: "studio",
+      cat: "prepress",
+      catLabel: "WORKSPACE ETHOS",
+      span: "std",
+      src: "/assets/about/hero-studio.jpg",
+      title: "The Calibrated Packaging Desk",
+      caption: "From first mood swatch and die-line sketch to verified compliance scorecard — everything lives inside one fast browser workspace.",
+      meta: "Zero-Bloat Vanilla JS · Offline-Ready"
+    }
+  ];
+
+  const visibleGallery = filter === "all" ? GALLERY_ITEMS : GALLERY_ITEMS.filter((g) => g.cat === filter);
+
+  const WORKFLOW_STEPS = [
+    {
+      num: "01",
+      label: "Calibrated Die-Line",
+      title: "Start from exact physical dimensions — never arbitrary pixels.",
+      desc: "Pick a preset pouch, carton, or beverage can — or dial in any custom width, height, and DPI up to 600. Everly automatically frames your 3mm outer bleed, 4mm safe zone, and Principal Display Panel area in cm².",
+      img: "/assets/about/design-craft.jpg",
+      badge: "MILLIMETER ENGINE",
+      bullets: [
+        "Supports mm, cm, inches, and pixels with smart proportional artwork scaling",
+        "Draggable custom millimeter ruler guides and magnetic center/edge snapping",
+        "Front and Back panel switching on one unified packaging document"
+      ]
+    },
+    {
+      num: "02",
+      label: "Visual Typography",
+      title: "Canva-grade creative speed with direct on-canvas editing.",
+      desc: "Click any headline, ingredient list, or allergen block to edit right on the artwork. Style with 22 curated packaging fonts, curved seal text, 7 text effects, photo frames, freehand auto-shapes, and one-click Brand Palette Shuffle.",
+      img: "/assets/about/packaging-flatlay.jpg",
+      badge: "CREATIVE CANVAS",
+      bullets: [
+        "Direct inline canvas editing, Format Painter, multi-select Grouping & Tidy Up",
+        "Magic `/` quick-actions command palette and single-key shortcuts (T, R, C, L)",
+        "50-step Undo/Redo stack with drag-to-trash and layer ordering controls"
+      ]
+    },
+    {
+      num: "03",
+      label: "10-Market Audit",
+      title: "Catch statutory labeling errors in milliseconds, not after printing.",
+      desc: "Our deterministic rule engine continuously checks mandatory declarations, minimum statutory font sizes by PDP area, bold allergen rules, nutrition panels, and country marks — with 1-Click Auto-Fix and exact legal citations.",
+      img: "/assets/about/global-markets.jpg",
+      badge: "REGULATORY ENGINE",
+      bullets: [
+        "Live compliance score (0–100) across India, US, EU, UK, CA, AU, JP, BR, SG & CN",
+        "Automatic veg/non-veg symbols, Nutri-Grade badges, ALTO EM warnings & bilingual checks",
+        "Optional AI Regulatory Copilot for rapid statutory rulebook Q&A"
+      ]
+    },
+    {
+      num: "04",
+      label: "Press-Ready Export",
+      title: "Hand your print vendor clean files with zero last-minute rework.",
+      desc: "Soft-proof CMYK ink limits (TAC%), verify fold lines and safe-zone clearances, and export crisp 300–600 DPI PNG, JPG, press-ready PDF with bleed, portable .everly.json backups, and traceable JSON compliance scorecards.",
+      img: "/assets/about/press-proof.jpg",
+      badge: "PRE-FLIGHT & EXPORT",
+      bullets: [
+        "Live CMYK soft-proofing and peak Total Area Coverage (TAC%) diagnostics",
+        "Custom export DPI override (72 to 600 DPI) directly inside the export dialog",
+        "100% portable artwork — export or erase all local workspace data anytime"
+      ]
+    }
+  ];
+
+  const activeStep = WORKFLOW_STEPS[stepIdx];
+
+  const AUDIENCES = [
+    {
+      tag: "FOR INDIE & CPG BRANDS",
+      title: "Launch SKUs in days, not quarters.",
+      desc: "Stop paying agency revision fees every time an ingredient weight or MRP shifts. Design beautiful shelves-first labels, verify compliance across export markets, and hand print-ready PDFs straight to your converter.",
+      img: "/assets/about/retail-shelf.jpg",
+      skuImg: "/assets/masala-chips.svg",
+      skuLabel: "Aarav Masala Chips · FSSAI 100/100"
+    },
+    {
+      tag: "FOR REGULATORY & QA TEAMS",
+      title: "Verify every statutory detail in seconds.",
+      desc: "Inspect exact millimeter font heights, mandatory nutrition fields, bilingual Canadian or EU allergen emphasis, and front-of-pack warning geometry with traceable rule citations instead of manual ruler checks.",
+      img: "/assets/about/press-proof.jpg",
+      skuImg: "/assets/oat-milk.svg",
+      skuLabel: "SunValley Oat Milk · FDA 21 CFR 101"
+    },
+    {
+      tag: "FOR PACKAGING AGENCIES",
+      title: "One master artwork, ten global variants.",
+      desc: "Maintain cohesive brand palettes, lock approved templates, localize copy and statutory marks per market, and deliver crisp high-resolution print proofs alongside audit-ready scorecards.",
+      img: "/assets/about/packaging-flatlay.jpg",
+      skuImg: "/assets/matcha-latte.svg",
+      skuLabel: "Kuro Matcha Latte · Japan CAA"
+    }
+  ];
+
+  const PRINCIPLES = [
+    ["01", "Millimeter Truth Over Pixel Guesswork", "Physical food packaging is cut by steel dies and read at arm's length. Every coordinate, margin, and font rule in Everly Studio maps to calibrated millimeters."],
+    ["02", "Deterministic Rules First, AI Second", "Statutory minimum heights, mandatory fields, and allergen rules are verified by transparent, testable JavaScript rulebooks — never left to probabilistic hallucinations."],
+    ["03", "Honest Regulatory Boundaries", "We build rigorous pre-flight tools to catch errors early, and we state clearly that automated checks assist — never replace — qualified legal counsel before commercial printing."],
+    ["04", "Zero-Bloat Vanilla Web Craft", "Engineered in pure HTML, CSS, JavaScript, and Konva.js with zero heavy framework bloat so panning, zooming, and auditing stay effortlessly responsive."],
+    ["05", "Privacy & Portability by Default", "Your artwork stays yours. No ad trackers, signed local session envelopes, transparent subprocessor tables, and one-click JSON export or instant local erasure."],
+    ["06", "Design Joy Meets Compliance Rigor", "Regulatory software doesn't have to look like a 2004 spreadsheet. We pair museum-grade editorial design ergonomics with serious production tooling."]
+  ];
+
+  const MILESTONES = [
+    ["Phase 01", "Millimeter Canvas", "Calibrated Konva die-line studio with 3mm bleed, 4mm safe zones, rulers, guides, and inline text editing."],
+    ["Phase 02", "10 Global Rulebooks", "Deterministic statutory engines for India FSSAI, US FDA, EU LMIV, UK FSA, Canada CFIA, Australia FSANZ, Japan CAA, Brazil ANVISA, Singapore SFA & China SAMR."],
+    ["Phase 03", "Canva-Grade Visual Suite", "Curved text, 7 text effects, photo frames & filters, freehand auto-shape, Format Painter, custom resolutions up to 600 DPI, and Brand Palette Shuffle."],
+    ["Phase 04", "Cloud Auth & Trust Center", "Real Firebase Google OAuth 2.0, Firestore server-enforced tiers, CSP security headers, and full GDPR/DPDP-aligned Privacy & Data Rights controls."]
+  ];
+
+  return `
+    <div class="about-page">
+      <!-- 1. Editorial Hero + Widescreen Studio Photography -->
+      <section class="about-hero">
+        <div class="pill-badge font-mono">ABOUT EVERLY STUDIO · PACKAGING CRAFT &amp; STATUTORY PRECISION</div>
+        <h1>Where packaging craft meets <span class="font-editorial">regulatory</span> certainty.</h1>
+        <p class="lead muted-text">
+          Everly Studio was built to end the painful divide between creative packaging design and food-safety compliance — uniting a Canva-fast millimeter canvas with live statutory auditing across 10 global markets.
+        </p>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:6px;">
+          <button type="button" class="btn btn-primary" data-about-launch="1">Launch Packaging Studio →</button>
+          <button type="button" class="btn btn-outline" data-nav="jurisdictions">Explore 10 Jurisdictions</button>
+          <button type="button" class="btn btn-outline" data-nav="pricing">View Licensing Plans</button>
+        </div>
+
+        <figure class="about-hero-frame">
+          <img src="/assets/about/hero-studio.jpg" alt="Everly Studio packaging prototypes, millimeter steel ruler, color swatch fan deck, and paper die-line mockup on a dark matte design table" loading="eager" />
+          <div class="about-hero-chips">
+            <span class="about-chip font-mono">0.1mm Calibrated Canvas</span>
+            <span class="about-chip font-mono">10 Global Rulebooks</span>
+            <span class="about-chip font-mono">600 DPI Press-Ready</span>
+            <span class="about-chip font-mono">Local-First Privacy</span>
+          </div>
+        </figure>
+      </section>
+
+      <!-- 2. Editorial Stats Strip -->
+      <section class="about-stats-grid" aria-label="Platform capabilities at a glance">
+        <div class="about-stat-card">
+          <div class="about-stat-num font-mono">10</div>
+          <div class="about-stat-label">Global Food Authorities</div>
+          <div class="muted-text about-stat-sub">FSSAI, FDA, EU, UK, CFIA, FSANZ, CAA, ANVISA, SFA &amp; SAMR</div>
+        </div>
+        <div class="about-stat-card">
+          <div class="about-stat-num font-mono">600<span style="font-size:1.1rem;"> DPI</span></div>
+          <div class="about-stat-label">Press-Ready Pre-Flight</div>
+          <div class="muted-text about-stat-sub">3mm bleed, 4mm safe zone &amp; live CMYK soft-proofing</div>
+        </div>
+        <div class="about-stat-card">
+          <div class="about-stat-num font-mono">22+</div>
+          <div class="about-stat-label">Packaging Typefaces</div>
+          <div class="muted-text about-stat-sub">Curated retail fonts, 6 editorial pairings &amp; curved seals</div>
+        </div>
+        <div class="about-stat-card">
+          <div class="about-stat-num font-mono">100%</div>
+          <div class="about-stat-label">Pure Vanilla Web Stack</div>
+          <div class="muted-text about-stat-sub">Instant browser rendering with full JSON data portability</div>
+        </div>
+      </section>
+
+      <!-- 3. Story Split Chapters with Photography -->
+      <section class="about-story-stack">
+        <div class="about-split-row">
+          <div class="about-split-media" data-about-lightbox="dieline" role="button" tabindex="0" aria-label="Inspect packaging die-line craft photograph">
+            <img src="/assets/about/design-craft.jpg" alt="Packaging designer measuring a scored cream cardstock carton die-line with a brass millimeter ruler" loading="lazy" />
+            <span class="about-zoom-hint font-mono">⤢ Inspect</span>
+          </div>
+          <div class="about-split-copy">
+            <div class="font-mono about-eyebrow">CHAPTER 01 · WHY WE BUILT EVERLY</div>
+            <h2>Packaging isn't a social post. Every <span class="font-editorial">millimeter</span> is law.</h2>
+            <p class="muted-text">
+              A single snack pouch or oat milk carton has to win a split-second glance on a crowded retail shelf — while simultaneously obeying strict statutory rules on net quantity height, allergen bolding, nutrition table formatting, and safe cut margins.
+            </p>
+            <p class="muted-text">
+              Traditionally, founders designed in one app, emailed PDFs to regulatory consultants, waited two weeks for redlined spreadsheets, and sent everything back to a print shop. Everly Studio collapses that entire loop into one live millimeter canvas.
+            </p>
+            <div class="about-mini-metrics">
+              <div><strong class="font-mono">cm² PDP</strong><span class="muted-text">Auto-computed principal display area</span></div>
+              <div><strong class="font-mono">Live mm</strong><span class="muted-text">Physical ruler &amp; bleed calibration</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="about-split-row reverse">
+          <div class="about-split-copy">
+            <div class="font-mono about-eyebrow">CHAPTER 02 · FROM SCREEN TO PRESS</div>
+            <h2>Loupe-level proofing without leaving your <span class="font-editorial">browser</span>.</h2>
+            <p class="muted-text">
+              Screen RGB colors shift dramatically on uncoated kraft stock or glossy pouch laminates. Everly simulates CMYK ink limits in real time, flags heavy Total Area Coverage (TAC%) hotspots, and checks every panel before your files ever reach an offset or flexo cylinder.
+            </p>
+            <p class="muted-text">
+              Whether you're exporting a single 300 DPI retail prototype or scaling an entire SKU line across ten export countries at 600 DPI, every dimension stays locked to factory tolerances.
+            </p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+              <button type="button" class="btn btn-outline btn-sm" data-nav="platform">See Technical Architecture →</button>
+              <button type="button" class="btn btn-outline btn-sm" data-nav="security">Security &amp; Trust Center</button>
+            </div>
+          </div>
+          <div class="about-split-media" data-about-lightbox="prepress" role="button" tabindex="0" aria-label="Inspect pre-press proofing loupe photograph">
+            <img src="/assets/about/press-proof.jpg" alt="Brass printer's loupe magnifying cyan halftone dots on a CMYK press calibration sheet" loading="lazy" />
+            <span class="about-zoom-hint font-mono">⤢ Inspect</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Interactive "Inside the Studio Workflow" Showcase -->
+      <section class="about-workflow-section">
+        <div class="about-section-head">
+          <div class="font-mono about-eyebrow">HOW IT WORKS · INTERACTIVE STUDIO TOUR</div>
+          <h2>Four stages from blank die-line to <span class="font-editorial">shelf-ready</span> print.</h2>
+          <p class="muted-text">Select any stage below to see how Everly Studio blends tactile creative tools with deterministic compliance verification.</p>
+        </div>
+
+        <div class="about-workflow-tabs" role="tablist" aria-label="Studio workflow stages">
+          ${WORKFLOW_STEPS.map((st, idx) => `
+            <button type="button" role="tab" aria-selected="${idx === stepIdx ? "true" : "false"}" class="about-wf-tab ${idx === stepIdx ? "active" : ""}" data-about-step="${idx}">
+              <span class="font-mono about-wf-num">${st.num}</span>
+              <span>${esc(st.label)}</span>
+            </button>
+          `).join("")}
+        </div>
+
+        <div class="about-workflow-stage">
+          <div class="about-wf-media">
+            <img src="${activeStep.img}" alt="${esc(activeStep.title)}" />
+            <span class="about-wf-badge font-mono">${esc(activeStep.badge)}</span>
+          </div>
+          <div class="about-wf-body">
+            <div class="font-mono muted-text" style="font-size:0.72rem;">STAGE ${activeStep.num} OF 04</div>
+            <h3>${esc(activeStep.title)}</h3>
+            <p class="muted-text" style="margin:0;line-height:1.6;">${esc(activeStep.desc)}</p>
+            <ul class="about-wf-list">
+              ${activeStep.bullets.map((b) => `<li><span class="pf-check">✓</span><span>${esc(b)}</span></li>`).join("")}
+            </ul>
+            <div style="margin-top:auto;padding-top:10px;">
+              <button type="button" class="btn btn-primary btn-sm" data-about-launch="1">Try this in Studio →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Visual Bento Photo Gallery with Filter & Lightbox -->
+      <section class="about-gallery-section">
+        <div class="about-gallery-head">
+          <div>
+            <div class="font-mono about-eyebrow">VISUAL ARCHIVE · STUDIO PHOTOGRAPHY</div>
+            <h2 style="margin:6px 0 6px;">Craft, materials &amp; <span class="font-editorial">shelf</span> presence.</h2>
+            <p class="muted-text" style="margin:0;">Click any photograph to inspect full-size with production notes.</p>
+          </div>
+          <div class="about-filter-row" role="group" aria-label="Filter gallery photos">
+            ${[
+              ["all", "All Photos (6)"],
+              ["craft", "Studio Craft"],
+              ["prepress", "Pre-Press"],
+              ["markets", "Global Markets"],
+              ["retail", "Retail Shelf"]
+            ].map(([id, label]) => `
+              <button type="button" class="pill-filter ${filter === id ? "active" : ""}" data-about-filter="${id}">${label}</button>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="about-bento-grid">
+          ${visibleGallery.map((item) => `
+            <article class="about-bento-card ${filter === "all" && item.span === "wide" ? "span-2" : ""}" data-about-lightbox="${item.id}" role="button" tabindex="0" aria-label="Inspect ${esc(item.title)}">
+              <div class="about-bento-img-wrap">
+                <img src="${item.src}" alt="${esc(item.title)}" loading="lazy" />
+                <span class="about-bento-tag font-mono">${esc(item.catLabel)}</span>
+                <span class="about-zoom-hint font-mono">⤢ View</span>
+              </div>
+              <div class="about-bento-meta">
+                <h3>${esc(item.title)}</h3>
+                <p class="muted-text">${esc(item.caption)}</p>
+                <div class="font-mono about-bento-spec">${esc(item.meta)}</div>
+              </div>
+            </article>
+          `).join("")}
+        </div>
+      </section>
+
+      <!-- 6. Who We Build For (3 Visual Audience Cards + Live SKU Previews) -->
+      <section class="about-audiences-section">
+        <div class="about-section-head">
+          <div class="font-mono about-eyebrow">WHO USES EVERLY STUDIO</div>
+          <h2>Designed for makers, verified by <span class="font-editorial">regulators</span>.</h2>
+        </div>
+        <div class="about-audience-grid">
+          ${AUDIENCES.map((a) => `
+            <article class="about-audience-card">
+              <div class="about-audience-photo">
+                <img src="${a.img}" alt="${esc(a.title)}" loading="lazy" />
+              </div>
+              <div class="about-audience-body">
+                <div class="font-mono about-eyebrow">${esc(a.tag)}</div>
+                <h3>${esc(a.title)}</h3>
+                <p class="muted-text">${esc(a.desc)}</p>
+                <div class="about-sku-chip">
+                  <img src="${a.skuImg}" alt="${esc(a.skuLabel)}" />
+                  <span class="font-mono">${esc(a.skuLabel)}</span>
+                </div>
+              </div>
+            </article>
+          `).join("")}
+        </div>
+      </section>
+
+      <!-- 7. Global 10-Market Showcase Banner -->
+      <section class="about-markets-banner">
+        <div class="about-markets-visual">
+          <img src="/assets/about/global-markets.jpg" alt="Gallery plinth showcasing five international artisan food and beverage packages" loading="lazy" />
+        </div>
+        <div class="about-markets-content">
+          <div class="font-mono about-eyebrow">10-JURISDICTION REGULATORY COVERAGE</div>
+          <h2>Export across borders with <span class="font-editorial">confidence</span>.</h2>
+          <p class="muted-text">
+            Each market chip below loads live statutory rules, mandatory badges, and font-height calculators inside our Jurisdictions Explorer.
+          </p>
+          <div class="about-country-chips">
+            ${COUNTRY_LIST.map((c) => `
+              <button type="button" class="about-country-pill" data-nav="jurisdictions" title="Explore ${esc(c.name)} — ${esc(c.authority)}">
+                <span class="font-mono about-cc-code">${esc(c.flagCode)}</span>
+                <span><strong>${esc(c.name)}</strong> · ${esc(c.authority)}</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. Engineering Principles & Manifesto -->
+      <section class="about-principles-section">
+        <div class="about-section-head">
+          <div class="font-mono about-eyebrow">OUR CRAFT MANIFESTO</div>
+          <h2>Six principles behind every <span class="font-editorial">line of code</span>.</h2>
+        </div>
+        <div class="about-principles-grid">
+          ${PRINCIPLES.map(([num, title, body]) => `
+            <article class="about-principle-card">
+              <div class="font-mono about-principle-num">${num}</div>
+              <h3>${esc(title)}</h3>
+              <p class="muted-text">${esc(body)}</p>
+            </article>
+          `).join("")}
+        </div>
+      </section>
+
+      <!-- 9. Platform Evolution Timeline -->
+      <section class="about-timeline-section">
+        <div class="about-section-head">
+          <div class="font-mono about-eyebrow">PRODUCT EVOLUTION</div>
+          <h2>Built iteratively for real <span class="font-editorial">production</span> teams.</h2>
+        </div>
+        <div class="about-timeline-grid">
+          ${MILESTONES.map(([phase, heading, copy]) => `
+            <div class="about-timeline-card">
+              <span class="about-timeline-dot"></span>
+              <div class="font-mono about-eyebrow">${esc(phase)}</div>
+              <h3>${esc(heading)}</h3>
+              <p class="muted-text">${esc(copy)}</p>
+            </div>
+          `).join("")}
+        </div>
+      </section>
+
+      <!-- 10. Editorial Bottom CTA -->
+      <section class="pricing-bottom-cta">
+        <div>
+          <h2 style="margin:0 0 6px;font-size:1.55rem;">Ready to craft your next compliant package?</h2>
+          <p class="muted-text" style="margin:0;">Open the calibrated millimeter editor free in your browser — no installation required.</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" data-about-launch="1">Open Packaging Studio</button>
+          <button type="button" class="btn btn-outline" data-nav="pricing">View Plans &amp; Pricing →</button>
+        </div>
+      </section>
+    </div>
+  `;
+}
+
 function renderSimplePage(title, subtitle, cards) {
   return `
     <div class="section-stack" style="gap:32px;">
@@ -1111,10 +1548,7 @@ export function renderLauncher(root) {
   } else if (state.activePage === "pricing") {
     pageHtml = renderPricingPage(state);
   } else if (state.activePage === "about") {
-    pageHtml = renderSimplePage("About <span class='font-editorial'>Everly Studio</span>", "Bridging packaging design and statutory food-safety compliance.", [
-      ["For Companies", "Design labels once and localize them safely across 10 major global food and beverage markets."],
-      ["For Regulators", "Verify typography heights, allergen formatting, and front-of-pack warnings in seconds."]
-    ]);
+    pageHtml = renderAboutPage(state);
   } else if (state.activePage === "sitemap") {
     pageHtml = renderSimplePage("Site <span class='font-editorial'>Map</span>", "Public pages and workspace entry points.", SITE_PAGES.map((p) => [p.label, `Navigate to ${p.label} view inside Everly Studio.`]));
   } else if (state.activePage === "terms") {
@@ -1158,6 +1592,82 @@ export function renderLauncher(root) {
   });
   root.querySelectorAll("[data-auth-mode]").forEach((btn) => {
     btn.addEventListener("click", () => store.setState({ authMode: btn.dataset.authMode, authError: null }));
+  });
+
+  // About page interactive gallery filter, workflow switcher, launcher CTA & photo lightbox
+  root.querySelectorAll("[data-about-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => store.setState({ aboutGalleryFilter: btn.dataset.aboutFilter }));
+  });
+  root.querySelectorAll("[data-about-step]").forEach((btn) => {
+    btn.addEventListener("click", () => store.setState({ aboutWorkflowStep: Number(btn.dataset.aboutStep) || 0 }));
+  });
+  root.querySelectorAll("[data-about-launch]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (state.userProfile) {
+        const first = state.projects[0];
+        if (first) store.openProject(first.id);
+        else store.createNewProject();
+      } else {
+        store.navigateToPage("login");
+      }
+    });
+  });
+
+  const LIGHTBOX_CATALOG = {
+    flatlay: { src: "/assets/about/packaging-flatlay.jpg", tag: "STUDIO CRAFT", title: "Tactile Material Systems", desc: "Curated CPG packaging on dark basalt stone — terracotta snack pouch, sage Japanese matcha tin, cream oat carton, amber bottle, and uncoated kraft samples.", spec: "3mm Bleed · 4mm Safe Zone · CMYK Ready" },
+    prepress: { src: "/assets/about/press-proof.jpg", tag: "PRE-PRESS PROOFING", title: "Loupe-Grade Pre-Flight", desc: "Brass printer's loupe inspecting halftone dot density, CMYK color bars, and hairline crop registration before commercial printing.", spec: "Up to 600 DPI · Total Area Coverage Check" },
+    dieline: { src: "/assets/about/design-craft.jpg", tag: "MILLIMETER PRECISION", title: "Measured in Millimeters", desc: "Physical carton die-line scoring measured with a brass millimeter ruler on a calibrated studio cutting mat.", spec: "mm / cm / in / px · Live Rulers & Guides" },
+    shelf: { src: "/assets/about/retail-shelf.jpg", tag: "RETAIL SHELF IMPACT", title: "Built to Win the Aisle", desc: "Modern specialty grocery shelf lined with cohesive minimalist artisan food boxes, craft beverage cans, glass jars, and snack pouches.", spec: "22 Packaging Fonts · 6 Curated Pairings" },
+    markets: { src: "/assets/about/global-markets.jpg", tag: "10 GLOBAL MARKETS", title: "One Label, Ten Jurisdictions", desc: "Architectural gallery lineup spanning saffron spice cartons, Nordic oat milk, Japanese matcha tins, terracotta cacao sleeves, and cold-brew bottles.", spec: "10 Deterministic Statutory Rulebooks" },
+    studio: { src: "/assets/about/hero-studio.jpg", tag: "WORKSPACE ETHOS", title: "The Calibrated Packaging Desk", desc: "Minimalist studio desk pairing physical packaging prototypes with millimeter rulers, color swatch decks, and structural die-line drawings.", spec: "Zero-Bloat Vanilla JS · Offline-Ready" }
+  };
+
+  const openAboutLightbox = (id) => {
+    const item = LIGHTBOX_CATALOG[id];
+    const modalRoot = document.getElementById("modal-root");
+    if (!item || !modalRoot) return;
+    modalRoot.innerHTML = `
+      <div class="modal-backdrop" id="about-lightbox-backdrop">
+        <div class="modal-panel about-lightbox-panel" role="dialog" aria-modal="true" aria-label="${esc(item.title)}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <div>
+              <div class="font-mono muted-text" style="font-size:0.68rem;">${esc(item.tag)}</div>
+              <h2 style="margin:2px 0 0;font-size:1.15rem;">${esc(item.title)}</h2>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="close-about-lightbox" aria-label="Close photo preview">✕</button>
+          </div>
+          <div class="about-lightbox-img-wrap">
+            <img src="${item.src}" alt="${esc(item.title)}" />
+          </div>
+          <p class="muted-text" style="margin:0;font-size:0.86rem;line-height:1.55;">${esc(item.desc)}</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid var(--border-subtle);padding-top:12px;">
+            <span class="font-mono muted-text" style="font-size:0.74rem;">${esc(item.spec)}</span>
+            <button type="button" class="btn btn-primary btn-sm" id="close-about-lightbox-2">Done</button>
+          </div>
+        </div>
+      </div>
+    `;
+    const close = () => {
+      modalRoot.innerHTML = "";
+      window.removeEventListener("keydown", onKey);
+    };
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    window.addEventListener("keydown", onKey);
+    modalRoot.querySelector("#close-about-lightbox")?.addEventListener("click", close);
+    modalRoot.querySelector("#close-about-lightbox-2")?.addEventListener("click", close);
+    modalRoot.querySelector("#about-lightbox-backdrop")?.addEventListener("click", (e) => {
+      if (e.target.id === "about-lightbox-backdrop") close();
+    });
+  };
+
+  root.querySelectorAll("[data-about-lightbox]").forEach((el) => {
+    el.addEventListener("click", () => openAboutLightbox(el.dataset.aboutLightbox));
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openAboutLightbox(el.dataset.aboutLightbox);
+      }
+    });
   });
 
   // Pricing page interactive controls
