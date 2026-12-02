@@ -512,6 +512,301 @@ function renderLoginPage(state) {
   `;
 }
 
+function renderPricingPage(state) {
+  const billing = state.pricingBilling || "annual";
+  const currency = state.pricingCurrency || "USD";
+  const seats = Math.max(1, Math.min(25, Number(state.pricingSeats) || 1));
+  const openFaq = state.pricingOpenFaq ?? 0;
+  const user = state.userProfile;
+  const activeTier = user?.planTier || null;
+
+  const RATES = {
+    USD: { sym: "$", proMonthly: 49, proAnnual: 39 },
+    INR: { sym: "₹", proMonthly: 3799, proAnnual: 2999 },
+    EUR: { sym: "€", proMonthly: 45, proAnnual: 36 }
+  };
+  const r = RATES[currency] || RATES.USD;
+  const unitPro = billing === "annual" ? r.proAnnual : r.proMonthly;
+  const totalPro = (unitPro * seats).toLocaleString("en-US");
+  const savingsPct = Math.round(((r.proMonthly - r.proAnnual) / r.proMonthly) * 100);
+
+  const matrixGroups = [
+    {
+      category: "Visual Studio & Canva-Grade Editor",
+      rows: [
+        ["Custom Packaging SKUs", "Up to 3 SKUs", "Unlimited", "Unlimited"],
+        ["Custom Resolutions (px / mm / cm / in)", "✓", "✓", "✓"],
+        ["Curved Text, Text Effects & Photo Frames", "✓", "✓", "✓"],
+        ["Rulers, Draggable Guides & Freehand Auto-Shape", "✓", "✓", "✓"],
+        ["Brand Kits & Palette Shuffle", "6 presets", "Unlimited + Custom", "Org-wide Locked Kits"]
+      ]
+    },
+    {
+      category: "10-Jurisdiction Regulatory Compliance",
+      rows: [
+        ["Live 10-Market Deterministic Validator", "✓", "✓", "✓"],
+        ["1-Click Regulatory Auto-Fix", "Preview", "Unlimited", "Unlimited + Batch"],
+        ["Multi-Market Label Translator (10 Languages)", "—", "✓", "✓"],
+        ["AI Regulatory Copilot Q&A", "—", "Included", "Dedicated Router / Custom"],
+        ["Custom Statutory Rulebooks", "—", "—", "✓"]
+      ]
+    },
+    {
+      category: "Pre-Press & Export",
+      rows: [
+        ["PNG, JPG & Print PDF Export", "Up to 300 DPI", "Up to 600 DPI", "Up to 600 DPI"],
+        ["3mm Bleed, 4mm Safe Zone & CMYK Soft-Proof", "✓", "✓", "✓"],
+        ["Traceable Compliance Audit Scorecard (.json)", "Summary", "Full Report", "Formal Audit Archive"]
+      ]
+    },
+    {
+      category: "Identity, Security & Governance",
+      rows: [
+        ["Google OAuth 2.0 & Firebase Auth", "✓", "✓", "✓ + Enterprise SSO"],
+        ["Firestore Role-Based Plan & Admin Controls", "Single User", "Up to 25 Seats", "Multi-Tenant + Admins"],
+        ["Full Data Portability (Export / Erase)", "✓", "✓", "✓ + DPA & Procurement"]
+      ]
+    }
+  ];
+
+  const faqs = [
+    [
+      "How does plan activation work with Firebase?",
+      "Your workspace tier (Free, Pro, or Enterprise) is enforced directly through Firestore security rules on your verified user profile. Upgrades are provisioned server-side or by your organization admin—never via client-side tampering."
+    ],
+    [
+      "Do automated compliance checks replace regulatory legal review?",
+      "No. Everly Studio checks statutory font heights, mandatory blocks, safe zones, and allergen formatting across 10 markets to catch errors early, but final legal sign-off before commercial printing remains with qualified regulatory counsel."
+    ],
+    [
+      "Can I export my designs and data if I cancel?",
+      "Yes. Your packaging designs stay editable as standard .everly.json files and high-res PNG/JPG/PDF exports, and you can export or erase all browser-stored workspace data anytime from the Privacy & Data Rights Center."
+    ],
+    [
+      "Which 10 global markets are built in?",
+      "India (FSSAI & LMPC), United States (FDA 21 CFR 101), EU / Germany (LMIV 1169/2011), UK (FSA), Canada (CFIA Bilingual), Australia & NZ (FSANZ), Japan (CAA), Brazil (ANVISA RDC 429), Singapore (SFA Nutri-Grade), and China (SAMR GB 7718)."
+    ],
+    [
+      "How do CPG teams or government agencies purchase Enterprise?",
+      "Enterprise and government licenses are quoted annually based on seat count and custom rulebook requirements, with procurement invoicing and dedicated Firebase tenant configuration."
+    ]
+  ];
+
+  return `
+    <div class="pricing-page">
+      <section class="pricing-hero">
+        <div class="pill-badge font-mono">TRANSPARENT LICENSING · 10 GLOBAL JURISDICTIONS</div>
+        <h1>Simple pricing for <span class="font-editorial">compliant</span> packaging.</h1>
+        <p class="lead muted-text">
+          Start designing free in your browser. Upgrade when your brand needs unlimited SKUs, 1-click multi-market Auto-Fix, and 600 DPI press workflows.
+        </p>
+
+        ${user ? `
+          <div class="pricing-status-pill">
+            <span class="dot-pass"></span>
+            <span>Signed in as <strong>${esc(user.displayName)}</strong> · Active plan: <strong class="font-mono">${esc((activeTier || "free").toUpperCase())}</strong></span>
+          </div>
+        ` : ""}
+
+        <div class="pricing-controls-row">
+          <div class="pricing-toggle" role="group" aria-label="Billing interval">
+            <button type="button" class="pricing-toggle-btn ${billing === "monthly" ? "active" : ""}" data-pricing-billing="monthly">Monthly</button>
+            <button type="button" class="pricing-toggle-btn ${billing === "annual" ? "active" : ""}" data-pricing-billing="annual">
+              Annual <span class="pricing-save-pill">Save ${savingsPct}%</span>
+            </button>
+          </div>
+          <div class="pricing-currency" role="group" aria-label="Currency">
+            ${["USD", "INR", "EUR"].map((c) => `
+              <button type="button" class="pricing-cur-btn ${currency === c ? "active" : ""}" data-pricing-currency="${c}">${c}</button>
+            `).join("")}
+          </div>
+        </div>
+      </section>
+
+      <section class="pricing-grid">
+        <!-- Tier 1: Starter -->
+        <article class="pricing-card ${activeTier === "free" ? "is-current" : ""}">
+          <div class="pricing-card-head">
+            <div class="pricing-icp font-mono">FOR SOLO FOUNDERS &amp; INDIE SKUS</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <h2>Starter</h2>
+              ${activeTier === "free" ? `<span class="pricing-current-tag">Current</span>` : ""}
+            </div>
+            <p class="muted-text" style="margin:0;font-size:0.84rem;">Everything you need to design and audit your first regulated product labels.</p>
+          </div>
+
+          <div class="pricing-price-block">
+            <div class="pricing-amount font-mono">${r.sym}0</div>
+            <div class="pricing-cadence muted-text">Free forever · No card required</div>
+          </div>
+
+          <button type="button" class="btn btn-outline pricing-cta" data-pricing-action="free">
+            ${activeTier === "free" ? "Open Packaging Studio →" : "Start designing free"}
+          </button>
+
+          <div class="pricing-divider"></div>
+          <ul class="pricing-features">
+            <li><span class="pf-check">✓</span><span>Full Canva-style millimeter &amp; pixel editor</span></li>
+            <li><span class="pf-check">✓</span><span>Up to <strong>3 custom packaging SKUs</strong></span></li>
+            <li><span class="pf-check">✓</span><span>Live 10-jurisdiction compliance scoring</span></li>
+            <li><span class="pf-check">✓</span><span>Curved text, effects, photo frames &amp; rulers</span></li>
+            <li><span class="pf-check">✓</span><span>PNG, JPG &amp; Print PDF export (up to 300 DPI)</span></li>
+          </ul>
+        </article>
+
+        <!-- Tier 2: Brand Pro (Featured Elevated Middle Card) -->
+        <article class="pricing-card featured ${activeTier === "pro" ? "is-current" : ""}">
+          <div class="pricing-popular-badge font-mono">Most Popular</div>
+          <div class="pricing-card-head">
+            <div class="pricing-icp font-mono">FOR GROWING CPG BRANDS</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <h2>Brand Pro</h2>
+              ${activeTier === "pro" ? `<span class="pricing-current-tag">Current</span>` : ""}
+            </div>
+            <p class="muted-text" style="margin:0;font-size:0.84rem;">Ship export-ready packaging across 10 markets in minutes, not weeks.</p>
+          </div>
+
+          <div class="pricing-price-block">
+            <div style="display:flex;align-items:baseline;gap:6px;">
+              <span class="pricing-amount font-mono" id="pricing-pro-amount">${r.sym}${totalPro}</span>
+              <span class="muted-text" style="font-size:0.82rem;">/ month</span>
+            </div>
+            <div class="pricing-cadence muted-text" id="pricing-pro-cadence">
+              ${seats > 1 ? `${r.sym}${unitPro.toLocaleString("en-US")}/seat × ${seats} seats · ` : ""}${billing === "annual" ? `Billed annually (save ${savingsPct}%)` : "Billed monthly · Cancel anytime"}
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary pricing-cta" data-pricing-action="pro">
+            ${activeTier === "pro" ? "Open Pro Workspace →" : "Request Brand Pro Access"}
+          </button>
+
+          <div class="pricing-divider"></div>
+          <div class="pricing-includes-label">Everything in Starter, plus:</div>
+          <ul class="pricing-features">
+            <li><span class="pf-check">✓</span><span><strong>Unlimited packaging SKUs</strong> &amp; die-lines</span></li>
+            <li><span class="pf-check">✓</span><span><strong>1-Click Regulatory Auto-Fix</strong> across all panels</span></li>
+            <li><span class="pf-check">✓</span><span><strong>10-market label translator</strong> &amp; unit conversion</span></li>
+            <li><span class="pf-check">✓</span><span><strong>600 DPI press exports</strong> &amp; CMYK soft-proofing</span></li>
+            <li><span class="pf-check">✓</span><span>AI Regulatory Copilot compliance Q&amp;A</span></li>
+            <li><span class="pf-check">✓</span><span>Full Brand Kits &amp; custom palette shuffle</span></li>
+          </ul>
+        </article>
+
+        <!-- Tier 3: Government & Enterprise -->
+        <article class="pricing-card ${activeTier === "enterprise" ? "is-current" : ""}">
+          <div class="pricing-card-head">
+            <div class="pricing-icp font-mono">FOR ENTERPRISES &amp; REGULATORS</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <h2>Enterprise</h2>
+              ${activeTier === "enterprise" ? `<span class="pricing-current-tag">Current</span>` : ""}
+            </div>
+            <p class="muted-text" style="margin:0;font-size:0.84rem;">Custom governance, statutory rulebooks, and procurement-ready licensing.</p>
+          </div>
+
+          <div class="pricing-price-block">
+            <div class="pricing-amount font-mono">Custom</div>
+            <div class="pricing-cadence muted-text">Annual contract · Multi-seat volume pricing</div>
+          </div>
+
+          <button type="button" class="btn btn-outline pricing-cta" data-pricing-action="enterprise">
+            ${activeTier === "enterprise" ? "Open Enterprise Studio →" : "Contact Enterprise Desk"}
+          </button>
+
+          <div class="pricing-divider"></div>
+          <div class="pricing-includes-label">Everything in Brand Pro, plus:</div>
+          <ul class="pricing-features">
+            <li><span class="pf-check">✓</span><span><strong>Isolated Firebase tenant</strong> &amp; Admin console</span></li>
+            <li><span class="pf-check">✓</span><span><strong>Custom statutory rulebooks</strong> &amp; private marks</span></li>
+            <li><span class="pf-check">✓</span><span>Formal traceable Compliance Audit Archives</span></li>
+            <li><span class="pf-check">✓</span><span>SSO integration &amp; procurement invoicing</span></li>
+            <li><span class="pf-check">✓</span><span>Dedicated onboarding &amp; rulebook migration</span></li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- Interactive Seat Estimator Strip -->
+      <section class="pricing-estimator">
+        <div>
+          <div class="font-mono muted-text" style="font-size:0.68rem;text-transform:uppercase;">TEAM SEAT ESTIMATOR · BRAND PRO</div>
+          <div style="font-weight:700;font-size:0.98rem;margin-top:3px;">Planning for a packaging &amp; compliance team?</div>
+        </div>
+        <div class="estimator-controls">
+          <label for="pricing-seats-slider" class="font-mono" style="font-size:0.8rem;" id="pricing-seats-label"><strong>${seats}</strong> ${seats === 1 ? "seat" : "seats"}</label>
+          <input id="pricing-seats-slider" type="range" min="1" max="25" value="${seats}" data-sym="${r.sym}" data-unit="${unitPro}" data-billing="${billing}" data-savings="${savingsPct}" />
+          <div class="font-mono" style="font-size:0.9rem;font-weight:700;min-width:110px;text-align:right;" id="pricing-seats-total">${r.sym}${totalPro}/mo</div>
+        </div>
+      </section>
+
+      <!-- Full Feature Comparison Matrix -->
+      <section class="pricing-matrix-section">
+        <div style="text-align:center;margin-bottom:24px;">
+          <h2 style="margin:0 0 6px;font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-0.02em;">Compare every capability</h2>
+          <p class="muted-text" style="margin:0;">Clear limits with zero hidden export watermarks or surprise overages.</p>
+        </div>
+        <div class="pricing-matrix-wrap">
+          <table class="pricing-matrix">
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>Starter</th>
+                <th class="col-featured">Brand Pro</th>
+                <th>Enterprise</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${matrixGroups.map((g) => `
+                <tr class="matrix-group-row"><td colspan="4">${esc(g.category)}</td></tr>
+                ${g.rows.map(([feat, c1, c2, c3]) => `
+                  <tr>
+                    <td>${esc(feat)}</td>
+                    <td class="${c1 === "✓" ? "cell-check" : c1 === "—" ? "cell-dash" : ""}">${esc(c1)}</td>
+                    <td class="col-featured ${c2 === "✓" ? "cell-check" : c2 === "—" ? "cell-dash" : ""}">${esc(c2)}</td>
+                    <td class="${c3 === "✓" ? "cell-check" : c3 === "—" ? "cell-dash" : ""}">${esc(c3)}</td>
+                  </tr>
+                `).join("")}
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Expandable FAQ Accordions -->
+      <section class="pricing-faq-section">
+        <div style="text-align:center;margin-bottom:22px;">
+          <h2 style="margin:0 0 6px;font-size:clamp(1.4rem,2.8vw,2rem);letter-spacing:-0.02em;">Frequently asked questions</h2>
+          <p class="muted-text" style="margin:0;">Straight answers on licensing, security, and regulatory scope.</p>
+        </div>
+        <div class="pricing-faq-list">
+          ${faqs.map(([q, a], idx) => {
+            const isOpen = openFaq === idx;
+            return `
+              <div class="faq-card ${isOpen ? "open" : ""}">
+                <button type="button" class="faq-trigger" data-faq-idx="${idx}" aria-expanded="${isOpen ? "true" : "false"}">
+                  <span>${esc(q)}</span>
+                  <span class="faq-plus">${isOpen ? "−" : "+"}</span>
+                </button>
+                ${isOpen ? `<div class="faq-answer muted-text">${esc(a)}</div>` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </section>
+
+      <!-- Clean Bottom CTA -->
+      <section class="pricing-bottom-cta">
+        <div>
+          <h2 style="margin:0 0 6px;font-size:1.5rem;">Ready to audit your next label before press?</h2>
+          <p class="muted-text" style="margin:0;">Launch the visual millimeter editor free — upgrade anytime as your SKU catalog grows.</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" data-pricing-action="free">Open Packaging Studio</button>
+          <button type="button" class="btn btn-outline" data-nav="jurisdictions">Explore 10 Markets →</button>
+        </div>
+      </section>
+    </div>
+  `;
+}
+
 function renderSimplePage(title, subtitle, cards) {
   return `
     <div class="section-stack" style="gap:32px;">
@@ -813,11 +1108,7 @@ export function renderLauncher(root) {
       ["4. Press-Ready Export", "Export high-resolution PNG, JPG, print PDF with bleed, project JSON, and official compliance audit certificates."]
     ]);
   } else if (state.activePage === "pricing") {
-    pageHtml = renderSimplePage("Plans &amp; <span class='font-editorial'>Licensing</span>", "Access tiers for indie CPG brands, enterprise packaging teams, and government agencies.", [
-      ["Studio Indie Free", "Full Canva-style millimeter canvas, 10-country deterministic validator, and client-side PNG/PDF export."],
-      ["CPG Brand Pro", "Shared Brand Kits, multi-market translation, and AI-assisted packaging compliance audits."],
-      ["Government &amp; Enterprise", "Custom Firestore rulebooks, SSO integration, and formal Compliance Audit Certificates."]
-    ]);
+    pageHtml = renderPricingPage(state);
   } else if (state.activePage === "about") {
     pageHtml = renderSimplePage("About <span class='font-editorial'>Everly Studio</span>", "Bridging packaging design and statutory food-safety compliance.", [
       ["For Companies", "Design labels once and localize them safely across 10 major global food and beverage markets."],
@@ -866,6 +1157,108 @@ export function renderLauncher(root) {
   });
   root.querySelectorAll("[data-auth-mode]").forEach((btn) => {
     btn.addEventListener("click", () => store.setState({ authMode: btn.dataset.authMode, authError: null }));
+  });
+
+  // Pricing page interactive controls
+  root.querySelectorAll("[data-pricing-billing]").forEach((btn) => {
+    btn.addEventListener("click", () => store.setState({ pricingBilling: btn.dataset.pricingBilling }));
+  });
+  root.querySelectorAll("[data-pricing-currency]").forEach((btn) => {
+    btn.addEventListener("click", () => store.setState({ pricingCurrency: btn.dataset.pricingCurrency }));
+  });
+  const seatsSlider = root.querySelector("#pricing-seats-slider");
+  if (seatsSlider) {
+    const syncSeatsDom = (val) => {
+      const sym = seatsSlider.dataset.sym || "$";
+      const unit = Number(seatsSlider.dataset.unit) || 39;
+      const billingMode = seatsSlider.dataset.billing || "annual";
+      const savings = seatsSlider.dataset.savings || "20";
+      const formattedTotal = (unit * val).toLocaleString("en-US");
+      const formattedUnit = unit.toLocaleString("en-US");
+      const lbl = root.querySelector("#pricing-seats-label");
+      const tot = root.querySelector("#pricing-seats-total");
+      const amt = root.querySelector("#pricing-pro-amount");
+      const cad = root.querySelector("#pricing-pro-cadence");
+      if (lbl) lbl.innerHTML = `<strong>${val}</strong> ${val === 1 ? "seat" : "seats"}`;
+      if (tot) tot.textContent = `${sym}${formattedTotal}/mo`;
+      if (amt) amt.textContent = `${sym}${formattedTotal}`;
+      if (cad) {
+        const suffix = billingMode === "annual" ? `Billed annually (save ${savings}%)` : "Billed monthly · Cancel anytime";
+        cad.textContent = val > 1 ? `${sym}${formattedUnit}/seat × ${val} seats · ${suffix}` : suffix;
+      }
+    };
+    seatsSlider.addEventListener("input", (e) => {
+      const val = Math.max(1, Math.min(25, Number(e.target.value) || 1));
+      store.state.pricingSeats = val;
+      syncSeatsDom(val);
+    });
+    seatsSlider.addEventListener("change", (e) => {
+      const val = Math.max(1, Math.min(25, Number(e.target.value) || 1));
+      store.setState({ pricingSeats: val });
+    });
+  }
+  root.querySelectorAll("[data-faq-idx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.faqIdx);
+      store.setState({ pricingOpenFaq: state.pricingOpenFaq === idx ? -1 : idx });
+    });
+  });
+  root.querySelectorAll("[data-pricing-action]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tier = btn.dataset.pricingAction;
+      if (tier === "free") {
+        if (state.userProfile) {
+          const first = state.projects[0];
+          if (first) store.openProject(first.id);
+          else store.createNewProject();
+        } else {
+          store.navigateToPage("login");
+        }
+        return;
+      }
+      if (state.userProfile && state.userProfile.planTier === tier) {
+        const first = state.projects[0];
+        if (first) store.openProject(first.id);
+        else store.createNewProject();
+        return;
+      }
+      const modalRoot = document.getElementById("modal-root");
+      if (!modalRoot) return;
+      const label = tier === "enterprise" ? "Enterprise & Government Licensing" : "Brand Pro Upgrade";
+      modalRoot.innerHTML = `
+        <div class="modal-backdrop" id="plan-modal-backdrop">
+          <div class="modal-panel" role="dialog" aria-modal="true" aria-label="${esc(label)}">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h2 style="margin:0;font-size:1.15rem;">${esc(label)}</h2>
+              <button type="button" class="btn btn-outline btn-sm" id="close-plan-modal">✕</button>
+            </div>
+            <p class="muted-text" style="margin:0;font-size:0.84rem;">
+              Plan upgrades are provisioned directly on your verified Firebase account (<code>users/{uid}</code>) so access stays server-enforced.
+            </p>
+            <div class="card" style="background:var(--bg);padding:14px;font-size:0.8rem;display:flex;flex-direction:column;gap:6px;">
+              <div><strong>Selected tier:</strong> <span class="font-mono">${esc(tier.toUpperCase())}</span></div>
+              <div><strong>Account:</strong> <span class="font-mono">${esc(state.userProfile?.email || "Sign in with Google first")}</span></div>
+              <div><strong>Billing cycle:</strong> <span class="font-mono">${esc(state.pricingBilling || "annual")}</span></div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+              ${!state.userProfile ? `<button type="button" class="btn btn-primary btn-sm" id="plan-modal-signin">Sign in with Google</button>` : ""}
+              <a href="mailto:sales@everly.studio?subject=${encodeURIComponent(`Everly Studio ${label}`)}" class="btn btn-primary btn-sm" style="text-decoration:none;">Email Licensing Desk</a>
+              <button type="button" class="btn btn-outline btn-sm" id="close-plan-modal-2">Close</button>
+            </div>
+          </div>
+        </div>
+      `;
+      const closeModal = () => { modalRoot.innerHTML = ""; };
+      modalRoot.querySelector("#close-plan-modal")?.addEventListener("click", closeModal);
+      modalRoot.querySelector("#close-plan-modal-2")?.addEventListener("click", closeModal);
+      modalRoot.querySelector("#plan-modal-backdrop")?.addEventListener("click", (e) => {
+        if (e.target.id === "plan-modal-backdrop") closeModal();
+      });
+      modalRoot.querySelector("#plan-modal-signin")?.addEventListener("click", () => {
+        closeModal();
+        store.navigateToPage("login");
+      });
+    });
   });
 
   root.querySelector("#btn-theme-toggle")?.addEventListener("click", () => store.toggleTheme());
