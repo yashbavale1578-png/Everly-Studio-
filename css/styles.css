@@ -1897,15 +1897,18 @@ button:disabled {
 .inline-text-editor {
   position: fixed;
   z-index: 99;
-  padding: 2px 4px;
+  padding: 0;
   margin: 0;
-  border: 2px solid #8B5CF6;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.94);
-  resize: both;
-  outline: none;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  resize: none;
+  outline: 1.5px solid #8B5CF6;
+  outline-offset: 2px;
   overflow: hidden;
-  box-shadow: 0 8px 24px rgba(139, 92, 246, 0.25);
+  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.16);
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 /* Checklist rows in Right Inspector */

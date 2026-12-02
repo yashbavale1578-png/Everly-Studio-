@@ -83,6 +83,12 @@ const QUICK_SWATCHES = [
 ];
 
 let activeStage = null;
+let activeTransformer = null;
+let activeKonvaById = new Map();
+let activeHostEl = null;
+let pendingInlineEditNodeId = null;
+let lastTextClickMeta = { id: null, time: 0 };
+let lastDragEndAt = 0;
 let keyListenerBound = false;
 let spacePanHeld = false;
 let contextMenuOpen = false;
@@ -167,6 +173,7 @@ function showContextMenu(clientX, clientY, node) {
 
   menu.innerHTML = `
     <div class="ctx-header">${esc(node.name)}</div>
+    ${node.type === "text" && !node.locked ? `<button type="button" data-ctx="edit-text"><span>✎ Edit Text</span><kbd>Enter</kbd></button><div class="ctx-sep"></div>` : ""}
     <button type="button" data-ctx="copy"><span>Copy</span><kbd>Ctrl+C</kbd></button>
     <button type="button" data-ctx="paste" ${store.state.clipboardNode ? "" : "disabled"}><span>Paste</span><kbd>Ctrl+V</kbd></button>
     <button type="button" data-ctx="duplicate"><span>Duplicate</span><kbd>Ctrl+D</kbd></button>
@@ -189,7 +196,8 @@ function showContextMenu(clientX, clientY, node) {
     btn.addEventListener("click", () => {
       const action = btn.dataset.ctx;
       closeTransientMenus();
-      if (action === "copy") store.copySelectedNode();
+      if (action === "edit-text") triggerInlineEditForNode(node.id);
+      else if (action === "copy") store.copySelectedNode();
       else if (action === "paste") store.pasteClipboardNode();
       else if (action === "duplicate") store.duplicateNodeById(node.id);
       else if (action === "front" || action === "forward" || action === "backward" || action === "back") {
@@ -210,42 +218,72 @@ function showContextMenu(clientX, clientY, node) {
   });
 }
 
-function openInlineTextEditor(konvaText, node, stage, hostEl) {
-  if (node.locked) return;
+function triggerInlineEditForNode(nodeId) {
+  if (!nodeId || !activeStage || !activeHostEl) return false;
+  const doc = store.getActiveProject();
+  if (!doc) return false;
+  const node = doc.nodes.find((n) => n.id === nodeId && n.type === "text" && !n.locked);
+  const konvaNode = activeKonvaById.get(nodeId);
+  if (!node || !konvaNode) return false;
+  openInlineTextEditor(konvaNode, node, activeStage, activeHostEl, activeTransformer);
+  return true;
+}
+
+function openInlineTextEditor(konvaText, node, stage, hostEl, transformer = activeTransformer) {
+  if (!konvaText || !node || node.locked || !stage) return;
   const existing = document.getElementById("inline-text-editor");
   if (existing) existing.remove();
 
-  const scale = stage.scaleX();
-  const hostRect = hostEl.getBoundingClientRect();
+  const scale = stage.scaleX() || 1;
+  const stageRect = stage.container().getBoundingClientRect();
   const absPos = konvaText.getAbsolutePosition();
 
   const textarea = document.createElement("textarea");
   textarea.id = "inline-text-editor";
   textarea.className = "inline-text-editor";
   textarea.value = node.text || "";
+  textarea.setAttribute("aria-label", `Edit ${node.name || "text"} directly on canvas`);
+  textarea.spellcheck = true;
 
-  const widthPx = Math.max(80, mmToPx(node.widthMm) * scale);
-  const heightPx = Math.max(36, Math.max(konvaText.height(), mmToPx(node.heightMm)) * scale + 12);
+  const widthPx = Math.max(72, mmToPx(node.widthMm) * scale);
+  const minHeightPx = Math.max(24, Math.max(konvaText.height ? konvaText.height() : 0, mmToPx(node.heightMm)) * scale);
 
-  textarea.style.left = `${hostRect.left + absPos.x}px`;
-  textarea.style.top = `${hostRect.top + absPos.y}px`;
+  textarea.style.left = `${stageRect.left + absPos.x}px`;
+  textarea.style.top = `${stageRect.top + absPos.y}px`;
   textarea.style.width = `${widthPx}px`;
-  textarea.style.minHeight = `${heightPx}px`;
+  textarea.style.minHeight = `${minHeightPx}px`;
   textarea.style.fontSize = `${(node.fontSizePt || 10) * 1.333 * scale}px`;
-  textarea.style.fontFamily = node.fontFamily || "Figtree";
+  textarea.style.fontFamily = `'${node.fontFamily || "Figtree"}', sans-serif`;
   textarea.style.fontWeight = node.fontWeight || "400";
   textarea.style.fontStyle = node.fontStyle || "normal";
+  textarea.style.textDecoration = node.underline ? "underline" : "none";
+  textarea.style.textTransform = node.uppercase ? "uppercase" : "none";
+  textarea.style.letterSpacing = node.letterSpacing ? `${node.letterSpacing * scale}px` : "normal";
   textarea.style.textAlign = node.align || "left";
   textarea.style.lineHeight = String(node.lineHeight || 1.25);
   textarea.style.color = node.fill || "#08080A";
+  textarea.style.caretColor = "#8B5CF6";
   if (node.rotation) {
     textarea.style.transform = `rotate(${node.rotation}deg)`;
     textarea.style.transformOrigin = "top left";
   }
 
+  const quickPill = document.getElementById("canva-quick-actions");
+  const prevPillDisplay = quickPill ? quickPill.style.display : "";
+  if (quickPill) quickPill.style.display = "none";
+
   konvaText.hide();
+  if (transformer) transformer.hide();
   stage.batchDraw();
   document.body.appendChild(textarea);
+
+  const syncHeight = () => {
+    textarea.style.height = "auto";
+    textarea.style.height = `${Math.max(minHeightPx, textarea.scrollHeight + 4)}px`;
+  };
+  syncHeight();
+
+  const openedAt = Date.now();
   textarea.focus();
   textarea.select();
 
@@ -254,19 +292,34 @@ function openInlineTextEditor(konvaText, node, stage, hostEl) {
     if (finished) return;
     finished = true;
     const nextText = textarea.value;
+    const measuredH = textarea.scrollHeight;
     textarea.remove();
     if (save && nextText !== node.text) {
+      const nextHeightMm = Math.max(node.heightMm || 8, roundTo(pxToMm(measuredH / scale), 1));
       store.mutateActiveProject((d) => {
         const target = d.nodes.find((item) => item.id === node.id);
-        if (target) target.text = nextText;
+        if (target) {
+          target.text = nextText;
+          if (nextHeightMm > (target.heightMm || 0)) {
+            target.heightMm = nextHeightMm;
+          }
+        }
       });
     } else {
-      konvaText.show();
-      stage.batchDraw();
+      if (konvaText.getStage()) {
+        konvaText.show();
+        if (transformer) transformer.show();
+        stage.batchDraw();
+      }
+      if (quickPill) quickPill.style.display = prevPillDisplay;
     }
   };
 
+  textarea.addEventListener("input", syncHeight);
+  textarea.addEventListener("mousedown", (e) => e.stopPropagation());
+  textarea.addEventListener("click", (e) => e.stopPropagation());
   textarea.addEventListener("keydown", (e) => {
+    e.stopPropagation();
     if (e.key === "Escape") {
       e.preventDefault();
       commit(false);
@@ -275,7 +328,15 @@ function openInlineTextEditor(konvaText, node, stage, hostEl) {
       commit(true);
     }
   });
-  textarea.addEventListener("blur", () => commit(true));
+  textarea.addEventListener("blur", () => {
+    if (Date.now() - openedAt < 90) {
+      requestAnimationFrame(() => {
+        if (!finished && document.body.contains(textarea)) textarea.focus();
+      });
+      return;
+    }
+    commit(true);
+  });
 }
 
 function updateFloatingQuickActions(hostEl, doc, state) {
@@ -302,6 +363,7 @@ function updateFloatingQuickActions(hostEl, doc, state) {
 
 function mountKonvaCanvas(hostEl, doc, state) {
   if (!hostEl || !window.Konva) return;
+  document.getElementById("inline-text-editor")?.remove();
   if (activeStage) {
     activeStage.destroy();
     activeStage = null;
@@ -568,7 +630,7 @@ function mountKonvaCanvas(hostEl, doc, state) {
 
       konvaNode.on("dblclick dbltap", (e) => {
         e.cancelBubble = true;
-        if (!state.drawMode) openInlineTextEditor(konvaNode, node, stage, hostEl);
+        if (!state.drawMode) openInlineTextEditor(konvaNode, node, stage, hostEl, transformer);
       });
     } else if (node.type === "drawing") {
       const ptsPx = (node.pointsMm || []).map((val) => mmToPx(val));
@@ -706,7 +768,26 @@ function mountKonvaCanvas(hostEl, doc, state) {
         if (state.drawMode) return;
         e.cancelBubble = true;
         closeTransientMenus();
-        store.selectNode(node.id, Boolean(e.evt?.shiftKey));
+
+        const isShift = Boolean(e.evt?.shiftKey);
+        if (node.type === "text" && !node.locked && !isShift && !store.state.copiedStyle) {
+          if (Date.now() - lastDragEndAt < 250) return;
+          const now = Date.now();
+          const isDoubleClick = lastTextClickMeta.id === node.id && (now - lastTextClickMeta.time) < 500;
+          const isAlreadySoleSelected = state.selectedNodeId === node.id && (state.selectedNodeIds?.length || 1) <= 1;
+          lastTextClickMeta = { id: node.id, time: now };
+
+          if (isAlreadySoleSelected) {
+            openInlineTextEditor(konvaNode, node, stage, hostEl, transformer);
+            return;
+          }
+          if (isDoubleClick) {
+            pendingInlineEditNodeId = node.id;
+            store.selectNode(node.id, false);
+            return;
+          }
+        }
+        store.selectNode(node.id, isShift);
       });
 
       konvaNode.on("contextmenu", (e) => {
@@ -808,6 +889,7 @@ function mountKonvaCanvas(hostEl, doc, state) {
       });
 
       konvaNode.on("dragend", (e) => {
+        lastDragEndAt = Date.now();
         vGuide.visible(false);
         hGuide.visible(false);
         guideLayer.batchDraw();
@@ -1087,14 +1169,34 @@ function mountKonvaCanvas(hostEl, doc, state) {
   bgLayer.draw();
   layer.draw();
   guideLayer.draw();
+  activeTransformer = transformer;
+  activeKonvaById = konvaById;
+  activeHostEl = hostEl;
   updateFloatingQuickActions(hostEl, doc, state);
+
+  if (pendingInlineEditNodeId && state.selectedNodeId === pendingInlineEditNodeId) {
+    const editId = pendingInlineEditNodeId;
+    pendingInlineEditNodeId = null;
+    const targetNode = panelNodes.find((n) => n.id === editId && n.type === "text");
+    const targetKonva = konvaById.get(editId);
+    if (targetNode && targetKonva && !targetNode.locked) {
+      requestAnimationFrame(() => {
+        if (activeStage === stage) {
+          openInlineTextEditor(targetKonva, targetNode, stage, hostEl, transformer);
+        }
+      });
+    }
+  }
 }
 
 function addNodeAndSelect(nodeObj) {
+  if (nodeObj?.type === "text") {
+    pendingInlineEditNodeId = nodeObj.id;
+  }
   store.mutateActiveProject((d) => {
     d.nodes.push(nodeObj);
   });
-  store.setState({ selectedNodeId: nodeObj.id });
+  store.setState({ selectedNodeId: nodeObj.id, selectedNodeIds: [nodeObj.id] });
 }
 
 function createShapeNode(kind, panel, xMm = 24, yMm = 30) {
@@ -2152,7 +2254,7 @@ function renderContextualToolbar(doc, state, selectedNode) {
         <option value="center" ${selectedNode.align === "center" ? "selected" : ""}>Center</option>
         <option value="right" ${selectedNode.align === "right" ? "selected" : ""}>Right</option>
       </select>
-      <input id="node-text-edit" type="text" value="${esc(selectedNode.text)}" title="Edit text content" class="tb-text-input" />
+      <button type="button" class="tb-ghost" id="btn-inline-edit-text" title="Edit text directly on canvas (Enter)">✎ Edit Text</button>
     `;
   } else if (selectedNode.type === "shape") {
     specificControls = `
@@ -2259,6 +2361,15 @@ export function renderEditor(root, doc) {
       } else if ((e.metaKey || e.ctrlKey) && key === "d" && store.state.selectedNodeId) {
         e.preventDefault();
         store.duplicateNodeById(store.state.selectedNodeId);
+      } else if ((e.key === "Enter" || e.key === "F2") && !e.ctrlKey && !e.metaKey && !e.altKey && store.state.selectedNodeId) {
+        const activeDoc = store.getActiveProject();
+        const sel = activeDoc?.nodes?.find((n) => n.id === store.state.selectedNodeId && n.type === "text" && !n.locked);
+        if (sel) {
+          e.preventDefault();
+          e.stopPropagation();
+          const targetId = sel.id;
+          requestAnimationFrame(() => triggerInlineEditForNode(targetId));
+        }
       } else if ((e.key === "Delete" || e.key === "Backspace") && store.state.selectedNodeId) {
         e.preventDefault();
         store.deleteSelectedNode();
@@ -2450,6 +2561,7 @@ export function renderEditor(root, doc) {
             ` : ""}
             <div class="canvas-stage-wrap" id="canvas-stage-wrap">
               <div id="canva-quick-actions" class="canva-quick-actions" style="display:none;">
+                ${selectedNode?.type === "text" && !selectedNode?.locked ? `<button type="button" id="qa-edit-text" title="Edit text directly on canvas (Enter)">✎</button>` : ""}
                 <button type="button" id="qa-forward" title="Bring Forward">↑</button>
                 <button type="button" id="qa-backward" title="Send Backward">↓</button>
                 <button type="button" id="qa-duplicate" title="Duplicate (Ctrl+D)">⧉</button>
@@ -3188,11 +3300,8 @@ export function renderEditor(root, doc) {
   root.querySelector("#tb-quick-upload")?.addEventListener("click", () => store.setState({ activeDrawerTab: "uploads", lastDrawerTab: "uploads" }));
 
   // Contextual toolbar controls
-  root.querySelector("#node-text-edit")?.addEventListener("change", (e) => {
-    store.mutateActiveProject((d) => {
-      const n = d.nodes.find((item) => item.id === state.selectedNodeId);
-      if (n) n.text = e.target.value;
-    });
+  root.querySelector("#btn-inline-edit-text")?.addEventListener("click", () => {
+    triggerInlineEditForNode(state.selectedNodeId);
   });
   root.querySelector("#node-pt")?.addEventListener("change", (e) => {
     const val = Math.max(4, Math.min(96, Number(e.target.value) || 10));
@@ -3362,6 +3471,7 @@ export function renderEditor(root, doc) {
   root.querySelector("#btn-duplicate-node")?.addEventListener("click", () => store.duplicateNodeById(state.selectedNodeId));
   root.querySelector("#btn-delete-node")?.addEventListener("click", () => store.deleteSelectedNode());
 
+  root.querySelector("#qa-edit-text")?.addEventListener("click", () => triggerInlineEditForNode(state.selectedNodeId));
   root.querySelector("#qa-forward")?.addEventListener("click", () => store.reorderNode(state.selectedNodeId, "forward"));
   root.querySelector("#qa-backward")?.addEventListener("click", () => store.reorderNode(state.selectedNodeId, "backward"));
   root.querySelector("#qa-duplicate")?.addEventListener("click", () => store.duplicateNodeById(state.selectedNodeId));
