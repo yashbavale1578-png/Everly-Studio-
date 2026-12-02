@@ -216,6 +216,14 @@ export async function signOutFirebase() {
 }
 
 export function formatFirebaseAuthError(err, context = "signin") {
+  const code = String(err?.code || "");
+  if (code === "auth/unauthorized-domain") {
+    const host = typeof window !== "undefined" ? window.location.hostname : "your-domain";
+    return `Domain "${host}" is not authorized in Firebase Auth yet. Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
+  if (code === "auth/operation-not-allowed") {
+    return "Google Sign-In is not enabled in Firebase Console → Authentication → Sign-in method.";
+  }
   // Prevent account enumeration and avoid leaking internal provider error details
   const normalizedContext = context === "google" ? "signin" : context;
   return sanitizePublicAuthError(err, normalizedContext);
