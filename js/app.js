@@ -1,6 +1,7 @@
 import { applyTheme, store } from "./state.js";
 import { renderLauncher } from "./components/launcher.js";
 import { renderEditor } from "./components/editor.js";
+import { unmountReactIslands } from "./react/mountReactIslands.js";
 import { MIN_LOADING_DURATION_MS, computeLoadingProgress } from "./engine/typography.js";
 
 function initSplashAnimation() {
@@ -100,6 +101,7 @@ function renderApp() {
   if (!root) return;
   const activeDoc = store.getActiveProject();
   if (activeDoc) {
+    unmountReactIslands();
     renderEditor(root, activeDoc);
   } else {
     renderLauncher(root);

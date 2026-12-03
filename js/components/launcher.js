@@ -2,6 +2,7 @@ import { COUNTRY_LIST, COUNTRY_RULES } from "../engine/regulations/countries.js"
 import { pdpAreaCm2, roundTo } from "../engine/units.js";
 import { PRIMARY_NAV_PAGES, SITE_PAGES, shouldDisplayCookieBanner } from "../engine/typography.js";
 import { isSafeImageSrc } from "../engine/security.js";
+import { mountReactIslands, unmountReactIslands } from "../react/mountReactIslands.js";
 import { store } from "../state.js";
 
 const REGION_MAP = {
@@ -250,6 +251,9 @@ function renderHomePage(state) {
           </div>
         </div>
       </section>
+
+      <!-- Live React 18 Interactive Compliance & Packaging Simulator Island -->
+      <div id="react-compliance-lab-root" class="react-island-host"></div>
 
       <section>
         <div class="section-header">
@@ -1539,12 +1543,22 @@ export function renderLauncher(root) {
   else if (state.activePage === "jurisdictions") pageHtml = renderJurisdictionsPage(state);
   else if (state.activePage === "login") pageHtml = renderLoginPage(state);
   else if (state.activePage === "platform") {
-    pageHtml = renderSimplePage("Platform <span class='font-editorial'>Architecture</span>", "Built in pure HTML, CSS, JavaScript, Konva.js, and Firebase for zero-friction deployment.", [
-      ["1. Canva-Style Millimeter Canvas", "Calibrated 2D Konva stage with 3mm outer bleed, 4mm safe zone, inline text editing, layers, drag-and-drop, and smart snapping."],
-      ["2. Deterministic Rule Engine", "Instant client-side auditing across 10 jurisdictions with 1-Click Auto-Fix and exact legal citations."],
-      ["3. Firebase Google Auth", "Real Google OAuth 2.0 via Firebase Authentication with Firestore profile provisioning."],
-      ["4. Press-Ready Export", "Export high-resolution PNG, JPG, print PDF with bleed, project JSON, and official compliance audit certificates."]
-    ]);
+    pageHtml = `
+      <div class="section-stack" style="gap:32px;">
+        <div>
+          <div class="pill-badge font-mono" style="margin-bottom:10px;">HYBRID ARCHITECTURE · REACT 18 + VANILLA JS + KONVA + FIREBASE</div>
+          <h1 style="font-size:clamp(2rem,4vw,3rem);margin:0 0 10px;">Platform <span class='font-editorial'>Architecture</span></h1>
+          <p class="lead muted-text">Combines interactive React 18 UI islands with a millimeter-calibrated Konva.js canvas, deterministic 10-country rulebooks, and Firebase Auth for zero-friction deployment.</p>
+        </div>
+        <div id="react-architecture-root" class="react-island-host"></div>
+        <div class="grid-2">
+          <div class="card"><h2 style="font-size:1.15rem;margin:0 0 8px;">1. React 18 Interactive UI Islands</h2><p class="muted-text" style="margin:0;">Real React 18 functional components (useState, useMemo, useEffect, createRoot) power the live Compliance Simulator and Architecture Stack Explorer with zero unsafe-eval.</p></div>
+          <div class="card"><h2 style="font-size:1.15rem;margin:0 0 8px;">2. Canva-Style Millimeter Canvas</h2><p class="muted-text" style="margin:0;">Calibrated 2D Konva stage with 3mm outer bleed, 4mm safe zone, direct on-canvas text editing, layers, drag-and-drop, rulers, and smart snapping.</p></div>
+          <div class="card"><h2 style="font-size:1.15rem;margin:0 0 8px;">3. Deterministic 10-Country Engine</h2><p class="muted-text" style="margin:0;">Instant client-side auditing across 10 jurisdictions with 1-Click Auto-Fix, statutory minimum type floors, and exact legal citations.</p></div>
+          <div class="card"><h2 style="font-size:1.15rem;margin:0 0 8px;">4. Firebase Auth &amp; 600 DPI Export</h2><p class="muted-text" style="margin:0;">Real Google OAuth 2.0 via Firebase Auth, server-enforced Firestore profiles, high-resolution PNG/JPG/PDF print exports, and compliance scorecards.</p></div>
+        </div>
+      </div>
+    `;
   } else if (state.activePage === "pricing") {
     pageHtml = renderPricingPage(state);
   } else if (state.activePage === "about") {
@@ -1561,12 +1575,34 @@ export function renderLauncher(root) {
     pageHtml = renderSecurityPage();
   }
 
+  unmountReactIslands();
   root.innerHTML = `
     ${renderHeader(state)}
     <main id="main-content" class="page-container">${pageHtml}</main>
     ${renderFooter(state)}
     ${renderCookieBannerAndModal(state)}
   `;
+
+  mountReactIslands(root, {
+    initialCountry: state.homePreviewCountry || "IN_FSSAI",
+    onCreateFromLab: (spec) => {
+      store.createNewProject(spec.title, spec.country);
+      const active = store.getActiveProject();
+      if (active) {
+        store.resizeActiveDocument({
+          widthMm: spec.widthMm,
+          heightMm: spec.heightMm,
+          dpi: spec.dpi,
+          displayUnit: "mm",
+          scaleArtwork: true
+        });
+        store.mutateActiveProject((d) => {
+          d.isVegetarian = Boolean(spec.isVegetarian);
+          d.isBeverage = Boolean(spec.isBeverage);
+        }, false);
+      }
+    }
+  });
 
   // Wire navigation & filters
   root.querySelectorAll("[data-nav]").forEach((btn) => {
